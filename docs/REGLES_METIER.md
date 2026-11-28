@@ -445,6 +445,28 @@ complète. À garder tel quel pour l'étape 1, nettoyage plus tard.
 
 ---
 
+### 12.1 Décisions retenues (28 novembre 2026)
+
+Le technicien a demandé de suivre les recommandations. Pour P1, P4 et P9, qui n'en avaient
+pas, le choix retenu est le plus prudent : aucune formule, aucun poids, aucun seuil changé.
+
+| Point | Décision |
+|---|---|
+| P1 | (a) Porter la notation sur 100 à l'identique, avec ses tests. Elle n'est pas montrée à l'assistant ; elle servira à la partie responsable. |
+| P2 | Aucun entretien automatique ni alerte construit maintenant. Seul le comptage est gardé. Seuils inchangés et non réactivés. |
+| P3 | Validation simple de sa propre correction, avec la mention « contrôle indépendant non établi ». Pas de contre-vérification. |
+| P4 | Règle ancienne gardée : sans affectation, les erreurs sont comptées au réalisateur et l'attribution reste « en attente ». La confirmation (et donc la note individuelle) attend la partie responsable. |
+| P5 | Barre : « Non vérifié » compte comme renseigné ; le nombre de « Non vérifié » est affiché à part. |
+| P6 | Un champ « code salarié » obligatoire (ex. TB-03), nom facultatif, jamais exporté par défaut. |
+| P7 | (b) Porter seulement ce que le parcours atelier utilise ; le reste de `lib/inspection/` reste dans `ancien/`. |
+| P8 | Une personne par appareil, avec les droits de l'assistant. Actions du responsable non construites. |
+| P9 | Statistiques personnelles = mes vérifications (tableaux contrôlés, défauts trouvés par catégorie, type et gravité, erreurs et éléments). Aucune note de salarié affichée. |
+| P10 | Photos JPEG, côté maximal 2 400 px, plafond 500 Kio. |
+| P11 | Tous les messages passent par le dictionnaire FR/RO. |
+| P12 | `ro.json` repris tel quel à l'étape 1 ; nettoyage plus tard. |
+
+---
+
 ## 13. Les 38 tests en échec
 
 Classement de l'audit (`audit/lot1a1/AUDIT_38_ECHECS.md`) : A bug démontré, B test dépassé,
