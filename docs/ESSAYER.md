@@ -44,7 +44,7 @@ message « impossible ». C'est une protection du navigateur, pas un défaut de 
 Deux façons d'avoir le parcours complet sur le téléphone :
 
 - **Recommandé : hébergement HTTPS gratuit** (GitHub Pages). Il faut un compte GitHub ; on
-  publie seulement le code, jamais de données. À décider ensemble.
+  publie seulement le code, jamais de données. Voir [PUBLIER.md](PUBLIER.md).
 - **Pour un essai ponctuel avec Chrome Android :** ouvrir `chrome://flags`, chercher
   « Insecure origins treated as secure », y saisir l'adresse exacte du PC
   (ex. `http://192.168.1.20:4173`), choisir « Enabled », relancer Chrome. Cela abaisse la

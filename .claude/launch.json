@@ -6,6 +6,14 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "preview", "--", "--port", "4173", "--strictPort"],
       "port": 4173
+    },
+    {
+      "name": "apercu-github",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run", "preview", "--", "--port", "4174", "--strictPort", "--base", "/atelier-qualite/"
+      ],
+      "port": 4174
     }
   ]
 }
