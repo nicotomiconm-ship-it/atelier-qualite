@@ -1,0 +1,14 @@
+# Ancienne version : référence en lecture seule, jamais versionnée ni publiée
+ancien/
+
+# Dépendances et constructions
+node_modules/
+dist/
+coverage/
+
+# Fichiers locaux et secrets éventuels
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
