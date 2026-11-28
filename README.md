@@ -1,0 +1,46 @@
+# Atelier Qualité — V2
+
+Contrôle qualité de tableaux électriques sur téléphone, en français et en roumain.
+Gratuit, sans compte, sans serveur de données : tout reste sur l'appareil ; partage et
+sauvegarde par fichier vérifié (SHA-256).
+
+- Règles métier : [docs/REGLES_METIER.md](docs/REGLES_METIER.md)
+- Format de sauvegarde : [docs/FORMAT_SAUVEGARDE.md](docs/FORMAT_SAUVEGARDE.md)
+- Essayer sur PC et téléphone : [docs/ESSAYER.md](docs/ESSAYER.md)
+
+## Organisation du code (`src/`)
+
+| Dossier | Rôle |
+|---|---|
+| `application/` | Démarrage : ouverture du stockage, langue, protection des données. |
+| `ecrans/` | Écrans (en-tête, accueil « Mes vérifications »). |
+| `stockage/` | Seule couche qui touche aux données (IndexedDB). |
+| `sauvegarde/` | Export / import de fichier avec contrôle d'intégrité. |
+| `langue/` | Dictionnaire FR → RO et traduction. |
+| `pwa/` | Installation, hors-ligne, annonce de mise à jour. |
+| `style/`, `polices/` | Charte visuelle et polices (licence OFL). |
+| `essai/` | Données fictives de l'étape 1, à retirer à l'étape 2. |
+
+## Commandes
+
+| Commande | Effet |
+|---|---|
+| `npm install` | Télécharge les dépendances (une fois). |
+| `npm run dev` | Version de travail sur http://localhost:5173 |
+| `npm run verifier` | Types + tests automatiques. |
+| `npm run build` | Construit la version finale dans `dist/`. |
+| `npm run preview` | Lance la version finale sur http://localhost:4173 |
+| `npm run icones` | Régénère les icônes dans `public/icones/`. |
+
+## Dépendances
+
+| Dépendance | Utilité |
+|---|---|
+| react, react-dom | Construire les écrans. |
+| vite, @vitejs/plugin-react | Lancer et construire l'application. |
+| typescript, @types/* | Vérifier le code avant exécution. |
+| vitest | Tests automatiques. |
+| fake-indexeddb | Tests seulement : imite le stockage du navigateur. |
+| vite-plugin-pwa | Installation sur téléphone et fonctionnement hors ligne. |
+
+L'ancienne version est dans `ancien/` (lecture seule, exclue de git).
