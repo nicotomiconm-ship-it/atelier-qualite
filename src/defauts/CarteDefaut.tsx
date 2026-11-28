@@ -31,6 +31,13 @@ const libelleEvenement: Record<TypeEvenementDefaut, string> = {
 const libelleEtape = { initial: 'Photo du constat', correction: 'Photo de la correction',
   verification: 'Photo de la validation' };
 
+const libellePhotoEvenement: Record<TypeEvenementDefaut, string> = {
+  constat: 'Photo du constat',
+  correction: 'Photo de la correction',
+  validation: 'Photo de la validation',
+  comptage: 'Photo du constat',
+};
+
 const MENTION_COURTE =
   'Contrôle indépendant non établi. Aucune autorisation électrique finale.';
 
@@ -260,6 +267,9 @@ export function CarteDefaut(props: {
               {e.motif && e.type !== 'validation' && <span>{e.motif}</span>}
               {e.type === 'validation' && (
                 <span>{t(MENTION_COURTE)}</span>
+              )}
+              {e.photo && (
+                <VignettePhoto id={e.photo} legende={t(libellePhotoEvenement[e.type])} />
               )}
             </li>
           ))}
