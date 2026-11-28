@@ -2,7 +2,9 @@
 // Règles de création reprises de cloud-prototype/server.ts
 // (assistantDossierInput) et de cloud-prototype/assistant-dossier.sql.
 import { PROGRAMME_ATELIER } from '../controle/programme';
+import type { DonneesBilan, EvenementBilan } from '../bilan/bilan';
 import type { EvenementResultat } from '../controle/resultats';
+import type { EvenementDefaut } from '../defauts/journal';
 import type { EvenementVisuel } from './visuel';
 
 export const VERSION_DOSSIER = 1;
@@ -24,6 +26,8 @@ export interface Dossier {
   creeLe: string;
   resultats: EvenementResultat[];
   visuel: EvenementVisuel[];
+  defauts: EvenementDefaut[];
+  bilans: EvenementBilan[];
 }
 
 export interface SaisieDossier {
@@ -126,12 +130,42 @@ export function creerDossier(
     creeLe: contexte.le,
     resultats: [],
     visuel: [],
+    defauts: [],
+    bilans: [],
   };
 }
 
 /** Nom affiché : « Installation · Schéma ». */
 export function nomDossier(dossier: Pick<Dossier, 'installation' | 'schema'>): string {
   return dossier.installation + ' · ' + dossier.schema;
+}
+
+/** Codes des réalisateurs : « TB-01 » ou « TB-01 · TB-02 » en mode séparé. */
+export function realisateurs(dossier: Pick<Dossier, 'realisePar' | 'porte'>): string {
+  return [dossier.realisePar, dossier.porte].filter(Boolean).join(' · ');
+}
+
+/** Données lues par le bilan de fin. */
+export function donneesBilan(dossier: Dossier): DonneesBilan {
+  return {
+    reference: nomDossier(dossier),
+    realisateurs: realisateurs(dossier),
+    resultats: dossier.resultats,
+    defauts: dossier.defauts,
+    bilans: dossier.bilans,
+  };
+}
+
+/**
+ * Complète un dossier enregistré par une version précédente (étape 2) :
+ * les journaux de défauts et de bilans y étaient absents.
+ */
+export function completerDossier(dossier: Dossier): Dossier {
+  return {
+    ...dossier,
+    defauts: Array.isArray(dossier.defauts) ? dossier.defauts : [],
+    bilans: Array.isArray(dossier.bilans) ? dossier.bilans : [],
+  };
 }
 
 /** Vrai si l'enregistrement lu dans le stockage a bien la forme d'un dossier V2. */

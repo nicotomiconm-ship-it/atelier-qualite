@@ -16,6 +16,10 @@ sauvegarde par fichier vérifié (SHA-256).
 | `application/` | Démarrage, navigation entre écrans. |
 | `controle/` | Règles du parcours : points, résultats, avancement, badges, statuts. |
 | `dossiers/` | Le tableau : création, enregistrement, appréciation visuelle. |
+| `defauts/` | Fiches de défaut : catalogue, comptage, constat, correction, validation. |
+| `notation/` | Note sur 100 et attributions (portées à l'identique, non affichées). |
+| `bilan/` | Bilan de fin de vérification, réserves, reprise. |
+| `photos/` | Prise, compression (2 400 px, 500 Kio) et affichage des photos. |
 | `ecrans/` | Écrans : liste, création, contrôle d'un tableau. |
 | `stockage/` | Seule couche qui touche aux données (IndexedDB). |
 | `sauvegarde/` | Export / import de fichier avec contrôle d'intégrité. |

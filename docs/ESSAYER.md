@@ -50,7 +50,17 @@ Deux façons d'avoir le parcours complet sur le téléphone :
   (ex. `http://192.168.1.20:4173`), choisir « Enabled », relancer Chrome. Cela abaisse la
   sécurité **uniquement pour cette adresse** ; remettre « Disabled » après l'essai.
 
-## Ce qu'on peut essayer (étape 2)
+## Ce qu'on peut essayer (étape 3)
+
+- Sur un contrôle, « Non conforme » ouvre la fiche de défaut : description, gravité,
+  photo (prise ou choisie), zone en mode panneau et porte séparés.
+- Tuile « Défauts » : « Correction du défaut » (texte + photo), puis « Valider conforme ».
+  Dans « Historique » : « Rectifier le comptage » (éléments, erreurs, justification).
+- Tuile « Bilan » : état actuel, réserves listées, « Terminer la vérification ». Le tableau
+  passe en consultation seule ; « Reprendre la vérification » demande un motif.
+- Dans « Mes vérifications » : statuts « Terminé » ou « Terminé avec réserves ».
+
+## Ce qu'on pouvait déjà essayer (étape 2)
 
 - Choix FR / RO en haut à droite (le choix est retenu).
 - « Nouvelle vérification » : créer un tableau fictif (projet, installation, schéma, codes

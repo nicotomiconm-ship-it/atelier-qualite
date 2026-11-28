@@ -478,11 +478,32 @@ Choix propres à la V2, sans effet sur une formule, un poids ou un seuil :
 
 | Sujet | Ancienne version | V2 |
 |---|---|---|
-| « Non conforme » | Ouvre la fiche de défaut. | Étape 2 : demande une description de l'écart (obligatoire). Étape 3 : fiche de défaut. |
+| « Non conforme » | Ouvre la fiche de défaut. | Étape 2 : description de l'écart. Depuis l'étape 3 : fiche de défaut, comme avant. |
 | Salariés | Liste de noms gérée par le responsable. | Code libre (ex. TB-03), mis en majuscules ; codes déjà utilisés proposés. |
 | Vérificateur | Compte connecté. | Code saisi à la création, retenu sur l'appareil. |
 | Statuts « Terminé » | Après le bilan. | Viendront avec le bilan, à l'étape 3. |
 | Tableaux fictifs de l'étape 1 | — | Retirés automatiquement au démarrage. |
+
+### 12.3 Mise en œuvre de l'étape 3 (défauts et bilan)
+
+Portés à l'identique, avec leurs tests : catalogue et fréquences (`src/defauts/catalogue.ts`),
+notation sur 100 et contrôle des attributions (`src/notation/`, non affichée — P1),
+comptage erreurs/éléments et totaux (`src/defauts/comptage.ts`), cycle Ouvert → À revérifier
+→ Clôturé, « Critique ⇒ bloquant », validation simple de la dernière correction seulement,
+défaut résolu = Clôturé + validation acceptée de la correction actuelle, bilan de fin et ses
+réserves, observation distincte, reprise avec motif et versions (`src/bilan/bilan.ts`).
+
+Choix propres à la V2, sans effet sur une formule, un poids ou un seuil :
+
+| Sujet | Ancienne version | V2 |
+|---|---|---|
+| Attribution, tableau complet | Salarié laissé vide par l'assistant. | Réalisateur proposé, origine « À déterminer », non confirmée (décision P4). |
+| Attribution, mode séparé | Zone obligatoire, salarié de la zone proposé. | Identique. Confirmation : partie responsable, plus tard. |
+| Catégorie et type | Proposés selon le point. | Identiques, modifiables dans « Préciser la catégorie et le type ». |
+| Contre-vérification par une autre personne, réouverture d'un défaut | Responsable. | Non construites (P3, P8). |
+| Après le bilan | Modifications possibles, le bilan devient historique. | Consultation seule ; « Reprendre la vérification » (motif) pour modifier. |
+| Entretien ≥ 7 erreurs, alertes | Responsable. | Non construits (P2). |
+| Photos | 3 000 px / qualité 0,9 (local) ; 2 400 px / 500 Kio (cloud). | JPEG, 2 400 px au plus, 500 Kio au plus, qualité baissée puis taille réduite si besoin. |
 
 ---
 

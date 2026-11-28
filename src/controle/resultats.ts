@@ -23,6 +23,8 @@ export interface SaisieResultat {
   justification?: string;
   commentaire?: string;
   motifCorrection?: string;
+  /** Défaut lié : seulement avec « Non conforme ». */
+  defaut?: string;
 }
 
 export interface EvenementResultat {
@@ -34,6 +36,7 @@ export interface EvenementResultat {
   motifCorrection: string;
   action: 'initial' | 'correction';
   precedent?: string;
+  defaut?: string;
   le: string;
   auteur: string;
 }
@@ -49,7 +52,8 @@ export type CodeErreurResultat =
   | 'justification-non-applicable'
   | 'motif-materiel'
   | 'motif-continuite'
-  | 'identifiant-deja-utilise';
+  | 'identifiant-deja-utilise'
+  | 'defaut-incompatible';
 
 export class ErreurResultat extends Error {
   constructor(public readonly code: CodeErreurResultat) {
@@ -102,6 +106,9 @@ export function ajouterResultat(
   if (nonApplicable && point.justificationNonApplicableObligatoire && !justification) {
     throw new ErreurResultat('justification-non-applicable');
   }
+  if (saisie.defaut && saisie.resultat !== 'nonconforming') {
+    throw new ErreurResultat('defaut-incompatible');
+  }
   if (motifNonVerificationExige(pointId, saisie.resultat) && !justification) {
     throw new ErreurResultat(pointId === ID_MATERIEL ? 'motif-materiel' : 'motif-continuite');
   }
@@ -115,6 +122,7 @@ export function ajouterResultat(
     motifCorrection,
     action: precedent ? 'correction' : 'initial',
     ...(precedent ? { precedent: precedent.id } : {}),
+    ...(saisie.defaut ? { defaut: saisie.defaut } : {}),
     le: contexte.le,
     auteur: contexte.auteur,
   };

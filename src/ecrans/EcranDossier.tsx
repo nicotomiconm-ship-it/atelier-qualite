@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Navigation } from '../application/navigation';
+import { bilanActuel, etatVerification } from '../bilan/bilan';
+import { SectionBilan } from '../bilan/SectionBilan';
 import {
   etapeDuPoint,
   etapesAtelier,
@@ -11,8 +13,12 @@ import {
 } from '../controle/programme';
 import { badgeDeLEtape, compterControles, texteProgression } from '../controle/progression';
 import { dernierResultat, type SaisieResultat } from '../controle/resultats';
+import { totauxDefauts } from '../defauts/comptage';
+import { FormulaireDefaut } from '../defauts/FormulaireDefaut';
+import { fichesActuelles } from '../defauts/journal';
+import { SectionDefauts } from '../defauts/SectionDefauts';
 import { enregistrerResultat, enregistrerVisuel, lireDossier } from '../dossiers/depot';
-import { nomDossier, type Dossier } from '../dossiers/modele';
+import { donneesBilan, nomDossier, type Dossier } from '../dossiers/modele';
 import { dernierVisuel, type ValeurVisuel } from '../dossiers/visuel';
 import { useLangue } from '../langue/LangueContexte';
 import { useStockage } from '../stockage/StockageContexte';
@@ -21,19 +27,26 @@ import { CartePoint } from './CartePoint';
 import { EnTete } from './EnTete';
 import { IconeSuivant } from './icones';
 
-type Vue = { type: 'visuel' } | { type: 'point'; id: IdPoint };
+type Vue =
+  | { type: 'visuel' }
+  | { type: 'point'; id: IdPoint }
+  | { type: 'defauts' }
+  | { type: 'nouveau-defaut'; pointId?: IdPoint; retour: Vue }
+  | { type: 'bilan' };
 
-/** Écran d'ouverture : Visuel si rien n'est fait, sinon le premier point à faire. */
+/** Écran d'ouverture : Visuel si rien n'est fait, le bilan si terminé, sinon le point à faire. */
 function vueInitiale(dossier: Dossier): Vue {
+  if (etatVerification(donneesBilan(dossier)).termine) return { type: 'bilan' };
   if (dossier.resultats.length === 0 && dossier.visuel.length === 0) return { type: 'visuel' };
   const aFaire = pointsAtelier.find(p => !dernierResultat(dossier.resultats, p.id));
-  return { type: 'point', id: (aFaire ?? pointsAtelier.at(-1)!).id };
+  return aFaire ? { type: 'point', id: aFaire.id } : { type: 'bilan' };
 }
 
-/** Point suivant dans l'ordre du programme, ou undefined après le dernier. */
-function pointSuivant(id: IdPoint): IdPoint | undefined {
+/** Écran suivant : point suivant dans l'ordre, puis le bilan. */
+function vueSuivante(id: IdPoint): Vue {
   const index = pointsAtelier.findIndex(p => p.id === id);
-  return pointsAtelier[index + 1]?.id;
+  const suivant = pointsAtelier[index + 1];
+  return suivant ? { type: 'point', id: suivant.id } : { type: 'bilan' };
 }
 
 /** En ouvrant une étape : son premier point sans résultat, sinon son premier point. */
@@ -47,6 +60,28 @@ function referenceDossier(dossier: Dossier, t: (texte: string) => string): strin
     ? t('Panneau') + ' ' + dossier.realisePar + ' · ' + t('Porte') + ' ' + dossier.porte
     : t('Réalisé par') + ' ' + dossier.realisePar;
   return dossier.projet + ' · ' + realisation;
+}
+
+function Tuile(props: {
+  libelle: string;
+  badge: string;
+  ton: string;
+  actif: boolean;
+  ouvrir: () => void;
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        className="etape"
+        aria-current={props.actif ? 'step' : undefined}
+        onClick={props.ouvrir}
+      >
+        <span>{props.libelle}</span>
+        <small data-ton={props.ton}>{props.badge}</small>
+      </button>
+    </li>
+  );
 }
 
 export function EcranDossier(props: { id: string; navigation: Navigation }) {
@@ -94,12 +129,23 @@ export function EcranDossier(props: { id: string; navigation: Navigation }) {
     }
   }
 
+  const donnees = donneesBilan(dossier);
+  const etat = etatVerification(donnees);
+  const actuel = bilanActuel(donnees);
+  // Une vérification terminée se consulte ; on la reprend depuis le bilan pour la modifier.
+  const verrouille = etat.termine;
   const avancement = compterControles(dossier.resultats);
   const progression = texteProgression(avancement);
   const visuel = dernierVisuel(dossier.visuel);
+  const fiches = fichesActuelles(dossier.defauts);
+  const totaux = totauxDefauts(fiches.map(f => f.fiche));
   const etapeActive = vue.type === 'point' ? etapeDuPoint(vue.id) : undefined;
   const point = vue.type === 'point' ? trouverPoint(vue.id) : undefined;
-  const suivant = vue.type === 'point' ? pointSuivant(vue.id) : undefined;
+  const badgeBilan = actuel?.resume
+    ? actuel.resume.withReservations
+      ? { texte: 'Terminé avec réserves', ton: 'unverified' }
+      : { texte: 'Terminé', ton: 'conforming' }
+    : { texte: 'À terminer', ton: 'todo' };
 
   return (
     <>
@@ -126,42 +172,57 @@ export function EcranDossier(props: { id: string; navigation: Navigation }) {
           <progress value={avancement.renseignes} max={avancement.total} aria-hidden="true" />
         </section>
 
+        {verrouille && (
+          <p className="message" role="status">
+            {t('Vérification terminée : consultation seule. '
+              + 'Reprenez-la depuis le bilan pour la modifier.')}
+          </p>
+        )}
+
         <ol className="etapes" aria-label={t('Étapes de vérification')}>
-          <li>
-            <button
-              type="button"
-              className="etape"
-              aria-current={vue.type === 'visuel' ? 'step' : undefined}
-              onClick={() => ouvrir({ type: 'visuel' })}
-            >
-              <span>{t('Visuel')}</span>
-              <small data-ton={visuel ? 'conforming' : 'todo'}>
-                {visuel ? t('Renseigné') : t('Facultatif')}
-              </small>
-            </button>
-          </li>
+          <Tuile
+            libelle={t('Visuel')}
+            badge={visuel ? t('Renseigné') : t('Facultatif')}
+            ton={visuel ? 'conforming' : 'todo'}
+            actif={vue.type === 'visuel'}
+            ouvrir={() => ouvrir({ type: 'visuel' })}
+          />
           {etapesAtelier.map(etape => {
             const badge = badgeDeLEtape(etape, dossier.resultats);
             return (
-              <li key={etape.id}>
-                <button
-                  type="button"
-                  className="etape"
-                  aria-current={etape === etapeActive ? 'step' : undefined}
-                  onClick={() => ouvrir({ type: 'point', id: pointDeLEtape(etape, dossier) })}
-                >
-                  <span>{t(etape.titreCourt)}</span>
-                  <small data-ton={badge.ton}>{t(badge.libelle)}</small>
-                </button>
-              </li>
+              <Tuile
+                key={etape.id}
+                libelle={t(etape.titreCourt)}
+                badge={t(badge.libelle)}
+                ton={badge.ton}
+                actif={etape === etapeActive}
+                ouvrir={() => ouvrir({ type: 'point', id: pointDeLEtape(etape, dossier) })}
+              />
             );
           })}
+          <Tuile
+            libelle={t('Défauts')}
+            badge={totaux.open
+              ? t('{n} ouvert(s)', { n: totaux.open })
+              : t('{n} fiche(s)', { n: totaux.sheets })}
+            ton={totaux.open ? 'nonconforming' : 'todo'}
+            actif={vue.type === 'defauts' || vue.type === 'nouveau-defaut'}
+            ouvrir={() => ouvrir({ type: 'defauts' })}
+          />
+          <Tuile
+            libelle={t('Bilan')}
+            badge={t(badgeBilan.texte)}
+            ton={badgeBilan.ton}
+            actif={vue.type === 'bilan'}
+            ouvrir={() => ouvrir({ type: 'bilan' })}
+          />
         </ol>
 
         {vue.type === 'visuel' && (
           <AppreciationVisuelle
             key={dossier.id}
             valeur={visuel?.valeur}
+            verrouille={verrouille}
             enregistrer={sauverVisuel}
             continuer={() => ouvrir({ type: 'point', id: pointsAtelier[0]!.id })}
           />
@@ -183,25 +244,58 @@ export function EcranDossier(props: { id: string; navigation: Navigation }) {
           </div>
         )}
 
-        {point && (
-          <CartePoint
-            key={point.id}
-            point={point}
-            titre={t(point.titre)}
-            journal={dossier.resultats}
-            enregistrer={saisie => sauverResultat(point.id, saisie)}
+        {point && vue.type === 'point' && (
+          <>
+            <CartePoint
+              key={point.id}
+              point={point}
+              titre={t(point.titre)}
+              journal={dossier.resultats}
+              defautsLies={fiches.filter(f => f.fiche.pointId === point.id).length}
+              verrouille={verrouille}
+              enregistrer={saisie => sauverResultat(point.id, saisie)}
+              signalerDefaut={() =>
+                ouvrir({ type: 'nouveau-defaut', pointId: point.id, retour: vue })}
+            />
+            <button
+              type="button"
+              className="principal grand"
+              onClick={() => ouvrir(vueSuivante(point.id))}
+            >
+              {vueSuivante(point.id).type === 'bilan' ? t('Aller au bilan') : t('Contrôle suivant')}
+              <IconeSuivant />
+            </button>
+          </>
+        )}
+
+        {vue.type === 'nouveau-defaut' && (
+          <FormulaireDefaut
+            dossier={dossier}
+            pointId={vue.pointId}
+            titrePoint={vue.pointId ? t(libelleChoixPoint[vue.pointId]) : undefined}
+            annuler={() => ouvrir(vue.retour)}
+            enregistre={suivant => {
+              setDossier(suivant);
+              ouvrir(vue.retour);
+            }}
           />
         )}
 
-        {suivant && (
-          <button
-            type="button"
-            className="principal grand"
-            onClick={() => ouvrir({ type: 'point', id: suivant })}
-          >
-            {t('Contrôle suivant')}
-            <IconeSuivant />
-          </button>
+        {vue.type === 'defauts' && (
+          <SectionDefauts
+            dossier={dossier}
+            verrouille={verrouille}
+            ajouter={() => ouvrir({ type: 'nouveau-defaut', retour: { type: 'defauts' } })}
+            modifie={setDossier}
+          />
+        )}
+
+        {vue.type === 'bilan' && (
+          <SectionBilan
+            dossier={dossier}
+            modifie={setDossier}
+            ouvrirPoint={id => ouvrir({ type: 'point', id })}
+          />
         )}
       </main>
     </>

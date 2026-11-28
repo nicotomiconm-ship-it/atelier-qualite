@@ -10,6 +10,7 @@ import { IconeCoche, IconeSuivant } from './icones';
  */
 export function AppreciationVisuelle(props: {
   valeur?: ValeurVisuel;
+  verrouille?: boolean;
   enregistrer: (valeur: ValeurVisuel) => Promise<boolean>;
   continuer: () => void;
 }) {
@@ -62,7 +63,7 @@ export function AppreciationVisuelle(props: {
               className="choix"
               data-safran={visuelAMarquer(valeur)}
               aria-pressed={choix === valeur}
-              disabled={occupe}
+              disabled={occupe || props.verrouille}
               onClick={() => {
                 setBrouillon(valeur);
                 setErreur(false);

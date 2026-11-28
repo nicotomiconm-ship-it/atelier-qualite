@@ -12,9 +12,9 @@ import {
   type SaisieResultat,
 } from '../controle/resultats';
 import { useLangue } from '../langue/LangueContexte';
-import { IconeCoche } from './icones';
+import { IconeCoche, IconePlus } from './icones';
 
-const messagesErreur: Record<CodeErreurResultat | 'ecart' | 'enregistrement', string> = {
+const messagesErreur: Record<CodeErreurResultat | 'enregistrement', string> = {
   'point-inconnu': 'Enregistrement impossible. Votre saisie est conservée.',
   'journal-plein': 'La limite du journal est atteinte. Aucune donnée n’a été effacée.',
   'texte-trop-long': 'Texte trop long : 4 000 caractères au maximum.',
@@ -23,7 +23,7 @@ const messagesErreur: Record<CodeErreurResultat | 'ecart' | 'enregistrement', st
   'motif-materiel': 'Indiquez le motif de non-vérification du matériel.',
   'motif-continuite': 'Indiquez le repère et la raison pour la liaison non vérifiée.',
   'identifiant-deja-utilise': 'Enregistrement impossible. Votre saisie est conservée.',
-  ecart: 'Décrivez l’écart constaté.',
+  'defaut-incompatible': 'Enregistrement impossible. Votre saisie est conservée.',
   enregistrement: 'Enregistrement impossible. Votre saisie est conservée.',
 };
 
@@ -35,9 +35,6 @@ function demandeFormulaire(point: PointAtelier, choix: EtatResultat, aDejaUnResu
     aDejaUnResultat
     || motifNonVerificationExige(point.id, choix)
     || (choix === 'not-applicable' && point.justificationNonApplicableObligatoire)
-    // Étape 2 : « Non conforme » demande une description de l'écart.
-    // À l'étape 3, ce sera la fiche de défaut complète.
-    || choix === 'nonconforming'
   );
 }
 
@@ -63,15 +60,18 @@ export function CartePoint(props: {
   point: PointAtelier;
   titre: string;
   journal: readonly EvenementResultat[];
+  defautsLies: number;
+  verrouille: boolean;
   enregistrer: (saisie: SaisieResultat) => Promise<void>;
+  /** « Non conforme » ouvre la fiche de défaut, comme l'ancienne version. */
+  signalerDefaut: () => void;
 }) {
   const { t, langue } = useLangue();
-  const { point } = props;
+  const { point, verrouille } = props;
   const actuel = dernierResultat(props.journal, point.id);
   const historique = props.journal.filter(e => e.point === point.id);
   const [choix, setChoix] = useState<EtatResultat>();
   const [justification, setJustification] = useState('');
-  const [commentaire, setCommentaire] = useState('');
   const [motif, setMotif] = useState('');
   const [erreur, setErreur] = useState<CodeMessage>();
   const [occupe, setOccupe] = useState(false);
@@ -80,7 +80,6 @@ export function CartePoint(props: {
   function vider() {
     setChoix(undefined);
     setJustification('');
-    setCommentaire('');
     setMotif('');
   }
 
@@ -103,6 +102,11 @@ export function CartePoint(props: {
 
   async function choisir(etat: EtatResultat) {
     setErreur(undefined);
+    if (etat === 'nonconforming') {
+      vider();
+      props.signalerDefaut();
+      return;
+    }
     if (demandeFormulaire(point, etat, Boolean(actuel))) {
       vider();
       setChoix(etat);
@@ -114,11 +118,7 @@ export function CartePoint(props: {
   async function valider(evenement: FormEvent) {
     evenement.preventDefault();
     if (!choix) return;
-    if (choix === 'nonconforming' && !commentaire.trim()) {
-      setErreur('ecart');
-      return;
-    }
-    const saisie = { resultat: choix, justification, commentaire, motifCorrection: motif };
+    const saisie = { resultat: choix, justification, motifCorrection: motif };
     if (await sauver(saisie)) vider();
   }
 
@@ -138,7 +138,7 @@ export function CartePoint(props: {
             className="choix"
             data-etat={etat}
             aria-pressed={(choix ?? actuel?.resultat) === etat}
-            disabled={occupe}
+            disabled={occupe || verrouille}
             onClick={() => void choisir(etat)}
           >
             {t(libelleResultat[etat])}
@@ -154,7 +154,19 @@ export function CartePoint(props: {
           </p>
           {actuel.justification && <p>{actuel.justification}</p>}
           {actuel.commentaire && <p>{actuel.commentaire}</p>}
+          {actuel.resultat === 'nonconforming' && (
+            <p className="aide">
+              {t('{n} défaut(s) lié(s) à ce contrôle', { n: props.defautsLies })}
+            </p>
+          )}
         </div>
+      )}
+
+      {actuel?.resultat === 'nonconforming' && !choix && !verrouille && (
+        <button type="button" className="secondaire grand" onClick={props.signalerDefaut}>
+          <IconePlus />
+          {t('Ajouter un défaut')}
+        </button>
       )}
 
       {choix && (
@@ -177,15 +189,6 @@ export function CartePoint(props: {
               aide={t(aideJustification(point, choix))}
               valeur={justification}
               changer={setJustification}
-              premier={!actuel}
-            />
-          )}
-          {choix === 'nonconforming' && (
-            <ChampTexte
-              libelle={t('Écart constaté')}
-              aide={t('La fiche de défaut complète arrive à l’étape 3.')}
-              valeur={commentaire}
-              changer={setCommentaire}
               premier={!actuel}
             />
           )}
@@ -216,7 +219,7 @@ export function CartePoint(props: {
                 <span>
                   {new Date(evenement.le).toLocaleString(dateLocale)} · {evenement.auteur}
                 </span>
-                {evenement.motifCorrection && <span>{evenement.motifCorrection}</span>}
+                {evenement.motifCorrection && <span>{t(evenement.motifCorrection)}</span>}
                 {evenement.justification && <span>{evenement.justification}</span>}
                 {evenement.commentaire && <span>{evenement.commentaire}</span>}
               </li>

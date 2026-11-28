@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Navigation } from '../application/navigation';
-import { compterControles, libelleStatut, statutDossier } from '../controle/progression';
+import { statutVerification } from '../bilan/bilan';
+import { compterControles, libelleStatut } from '../controle/progression';
+import { totauxDefauts } from '../defauts/comptage';
+import { fichesActuelles } from '../defauts/journal';
 import { texteProgression } from '../controle/progression';
 import { listerDossiers } from '../dossiers/depot';
-import { nomDossier, type Dossier } from '../dossiers/modele';
+import { donneesBilan, nomDossier, type Dossier } from '../dossiers/modele';
 import { useLangue } from '../langue/LangueContexte';
 import { SauvegardePanneau } from '../sauvegarde/SauvegardePanneau';
 import type { EtatPersistance } from '../stockage/persistance';
@@ -22,7 +25,8 @@ function LigneDossier(props: { dossier: Dossier; ouvrir: () => void }) {
   const { t } = useLangue();
   const { dossier } = props;
   const avancement = compterControles(dossier.resultats);
-  const statut = statutDossier(dossier.resultats);
+  const statut = statutVerification(donneesBilan(dossier));
+  const erreurs = totauxDefauts(fichesActuelles(dossier.defauts).map(f => f.fiche)).technicalErrors;
   const progression = texteProgression(avancement);
   return (
     <li>
@@ -34,6 +38,9 @@ function LigneDossier(props: { dossier: Dossier; ouvrir: () => void }) {
         <span className="ligne-bas">
           <span>{dossier.projet}</span>
           <span>{t(progression.texte, { n: progression.n, total: avancement.total })}</span>
+        </span>
+        <span className="ligne-bas">
+          <span>{t('{n} défaut(s) technique(s)', { n: erreurs })}</span>
         </span>
         <progress value={avancement.renseignes} max={avancement.total} aria-hidden="true" />
       </button>

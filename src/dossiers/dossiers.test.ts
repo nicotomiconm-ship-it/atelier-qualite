@@ -2,8 +2,9 @@ import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { creerStockageIndexedDB, ouvrirBase } from '../stockage/indexeddb';
 import { codesConnus, creerNouveauDossier, enregistrerResultat, enregistrerVisuel } from './depot';
-import { listerDossiers, lireDossier } from './depot';
-import { aUnSuffixeDeRevision, ErreurDossier, verifierSaisie, type SaisieDossier } from './modele';
+import { enregistrerConstat, listerDossiers, lireDossier } from './depot';
+import { aUnSuffixeDeRevision, creerDossier, ErreurDossier, verifierSaisie } from './modele';
+import type { SaisieDossier } from './modele';
 import { retirerDonneesEssai } from './nettoyage';
 
 const LE = '2026-11-29T08:00:00.000Z';
@@ -102,6 +103,50 @@ describe('dossiers enregistrés', () => {
     });
     expect(dossier.resultats[0]).toMatchObject({ auteur: 'VF-01', resultat: 'conforming' });
     expect((await lireDossier(stockage, 'd1'))?.visuel[0]).toMatchObject({ valeur: 'good' });
+  });
+
+  it('un défaut constaté depuis un point le passe à Non conforme, photo comprise', async () => {
+    const stockage = await nouveauStockage();
+    await creerNouveauDossier(stockage, saisie(), { id: 'd1', le: LE });
+    await enregistrerResultat(stockage, 'd1', 'atelier-sections', { resultat: 'conforming' });
+    const photo = {
+      type: 'image/jpeg' as const,
+      octets: new Uint8Array([255, 216, 1]).buffer,
+      largeur: 10,
+      hauteur: 10,
+    };
+    const dossier = await enregistrerConstat(stockage, 'd1', {
+      description: 'Section 1,5 mm² au lieu de 2,5 mm²',
+      severity: 'Majeur',
+      pointId: 'atelier-sections',
+    }, photo);
+    const fiche = dossier.defauts[0]!;
+    expect(fiche.fiche.defectType).toBe('Section incorrecte');
+    expect(await stockage.lirePhoto(fiche.photo!)).toBeDefined();
+    const resultat = dossier.resultats.at(-1)!;
+    expect(resultat).toMatchObject({
+      resultat: 'nonconforming',
+      defaut: fiche.defautId,
+      motifCorrection: 'Constat de défaut associé.',
+    });
+    // Un second défaut sur le même point n'ajoute pas de résultat.
+    const suite = await enregistrerConstat(stockage, 'd1', {
+      description: 'Autre section',
+      severity: 'Mineur',
+      pointId: 'atelier-sections',
+    });
+    expect(suite.resultats).toHaveLength(2);
+    expect(suite.defauts).toHaveLength(2);
+  });
+
+  it('complète un dossier de l’étape 2 sans journaux de défauts ni de bilans', async () => {
+    const stockage = await nouveauStockage();
+    const dossier = creerDossier(saisie(), { id: 'vieux', le: LE });
+    const ancien: Record<string, unknown> = { ...dossier };
+    delete ancien.defauts;
+    delete ancien.bilans;
+    await stockage.ecrire('dossiers', ancien as { id: string });
+    expect(await lireDossier(stockage, 'vieux')).toMatchObject({ defauts: [], bilans: [] });
   });
 
   it('liste les codes salariés déjà utilisés sans doublon', async () => {
