@@ -255,6 +255,10 @@ button:focus-visible {
   color: #6d2216;
 }
 
+.nom-fichier {
+  overflow-wrap: anywhere;
+}
+
 .confirmation {
   padding: 12px;
   border-radius: 14px;

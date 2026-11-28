@@ -26,7 +26,10 @@ function textesAffiches(source: string): string[] {
     .replace(/(Error|super)\('[^'\n]*'/g, '')
     .replace(/^import .*$/gm, '');
   const trouves = recolle.match(/'[A-ZÀ-Ý][a-zà-ÿ][^'\n]*'/g) ?? [];
-  return trouves.map(texte => texte.slice(1, -1));
+  return trouves
+    .map(texte => texte.slice(1, -1))
+    // Noms techniques en un seul mot « CommeCeci » (ex. AbortError) : pas affichés.
+    .filter(texte => !/^[A-Z][a-z]+[A-Z]\w*$/.test(texte));
 }
 
 describe('traduction', () => {

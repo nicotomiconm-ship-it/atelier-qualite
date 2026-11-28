@@ -3,8 +3,8 @@ import { useLangue } from '../langue/LangueContexte';
 import type { EtatPersistance } from '../stockage/persistance';
 import { useStockage } from '../stockage/StockageContexte';
 import type { ContenuComplet } from '../stockage/types';
-import { lireTexte, telecharger } from './fichiers';
-import { ErreurSauvegarde, EXTENSION, type CodeErreurSauvegarde } from './format';
+import { lireTexte, partager, peutPartager, telecharger } from './fichiers';
+import { ErreurSauvegarde, type CodeErreurSauvegarde } from './format';
 import {
   analyserSauvegarde,
   confirmerExport,
@@ -30,6 +30,8 @@ const protections: Record<EtatPersistance, string> = {
 /** Le texte est gardé en français et traduit à l'affichage. */
 type Message = { ton: 'succes' | 'erreur'; texte: string };
 type ImportEnAttente = { contenu: ContenuComplet; dossiers: number; photos: number };
+/** Fichier préparé : l'utilisateur choisit ensuite de l'enregistrer ou de le partager. */
+type ExportPret = { nom: string; texte: string; le: string; partageable: boolean };
 
 export function SauvegardePanneau(props: {
   dossiers: number;
@@ -43,6 +45,7 @@ export function SauvegardePanneau(props: {
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState<Message>();
   const [enAttente, setEnAttente] = useState<ImportEnAttente>();
+  const [pret, setPret] = useState<ExportPret>();
   const champFichier = useRef<HTMLInputElement>(null);
 
   const dateLocale = langue === 'ro' ? 'ro-RO' : 'fr-FR';
@@ -50,20 +53,51 @@ export function SauvegardePanneau(props: {
     ? new Date(props.derniereSauvegarde).toLocaleString(dateLocale)
     : t('Jamais');
 
+  /**
+   * Étape 1 : prépare le fichier (calcul de l'empreinte). Le téléchargement et
+   * le partage se font ensuite par un second appui, comme l'exige le téléphone.
+   */
   async function exporter() {
     setOccupe(true);
     setMessage(undefined);
     try {
-      const maintenant = new Date().toISOString();
-      const fichier = await exporterSauvegarde(stockage, maintenant, __VERSION_APPLICATION__);
-      telecharger(fichier.nom, fichier.texte);
-      await confirmerExport(stockage, maintenant);
-      setMessage({ ton: 'succes', texte: 'Sauvegarde exportée.' });
-      props.onModification();
+      const le = new Date().toISOString();
+      const fichier = await exporterSauvegarde(stockage, le, __VERSION_APPLICATION__);
+      setPret({ ...fichier, le, partageable: peutPartager(fichier.nom, fichier.texte) });
     } catch {
       setMessage({ ton: 'erreur', texte: 'Export impossible. Aucune donnée n’a été modifiée.' });
     } finally {
       setOccupe(false);
+    }
+  }
+
+  async function terminerExport(texte: string) {
+    if (!pret) return;
+    await confirmerExport(stockage, pret.le);
+    setPret(undefined);
+    setMessage({ ton: 'succes', texte });
+    props.onModification();
+  }
+
+  async function enregistrerFichier() {
+    if (!pret) return;
+    try {
+      telecharger(pret.nom, pret.texte);
+      await terminerExport('Sauvegarde enregistrée dans les téléchargements.');
+    } catch {
+      setMessage({ ton: 'erreur', texte: 'Export impossible. Aucune donnée n’a été modifiée.' });
+    }
+  }
+
+  async function partagerFichier() {
+    if (!pret) return;
+    try {
+      if ((await partager(pret.nom, pret.texte)) === 'partage') {
+        await terminerExport('Sauvegarde partagée.');
+      }
+    } catch {
+      const texte = 'Partage impossible. Essayez « Enregistrer le fichier ».';
+      setMessage({ ton: 'erreur', texte });
     }
   }
 
@@ -145,6 +179,30 @@ export function SauvegardePanneau(props: {
             </button>
           </div>
         </div>
+      ) : pret ? (
+        <div className="confirmation" role="status">
+          <p>
+            {t('Sauvegarde prête :')} <strong className="nom-fichier">{pret.nom}</strong>
+          </p>
+          <div className="actions">
+            <button type="button" className="principal" onClick={enregistrerFichier}>
+              {t('Enregistrer le fichier')}
+            </button>
+            {pret.partageable && (
+              <button type="button" className="secondaire" onClick={partagerFichier}>
+                {t('Partager…')}
+              </button>
+            )}
+            <button type="button" className="secondaire" onClick={() => setPret(undefined)}>
+              {t('Annuler')}
+            </button>
+          </div>
+          {pret.partageable && (
+            <p className="aide">
+              {t('Partager permet de l’envoyer vers Drive, un e-mail ou une messagerie.')}
+            </p>
+          )}
+        </div>
       ) : (
         <div className="actions">
           <button type="button" className="principal" disabled={occupe} onClick={exporter}>
@@ -158,10 +216,11 @@ export function SauvegardePanneau(props: {
           >
             {t('Importer une sauvegarde')}
           </button>
+          {/* Pas de filtre de type : certains téléphones griseraient le fichier.
+              Son contenu est vérifié entièrement avant tout import. */}
           <input
             ref={champFichier}
             type="file"
-            accept={EXTENSION + ',application/json'}
             hidden
             onChange={analyser}
           />
