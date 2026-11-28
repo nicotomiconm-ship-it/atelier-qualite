@@ -13,14 +13,15 @@ sauvegarde par fichier vérifié (SHA-256).
 
 | Dossier | Rôle |
 |---|---|
-| `application/` | Démarrage : ouverture du stockage, langue, protection des données. |
-| `ecrans/` | Écrans (en-tête, accueil « Mes vérifications »). |
+| `application/` | Démarrage, navigation entre écrans. |
+| `controle/` | Règles du parcours : points, résultats, avancement, badges, statuts. |
+| `dossiers/` | Le tableau : création, enregistrement, appréciation visuelle. |
+| `ecrans/` | Écrans : liste, création, contrôle d'un tableau. |
 | `stockage/` | Seule couche qui touche aux données (IndexedDB). |
 | `sauvegarde/` | Export / import de fichier avec contrôle d'intégrité. |
 | `langue/` | Dictionnaire FR → RO et traduction. |
 | `pwa/` | Installation, hors-ligne, annonce de mise à jour. |
 | `style/`, `polices/` | Charte visuelle et polices (licence OFL). |
-| `essai/` | Données fictives de l'étape 1, à retirer à l'étape 2. |
 
 ## Commandes
 

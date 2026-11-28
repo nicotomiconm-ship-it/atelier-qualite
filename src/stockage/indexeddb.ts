@@ -69,8 +69,8 @@ export function creerStockageIndexedDB(base: IDBDatabase): Stockage {
     await attendreTransaction(transaction);
   }
 
-  async function supprimer(collection: NomCollection, id: string): Promise<void> {
-    const { transaction, magasin: m } = magasin(collection, 'readwrite');
+  async function supprimerDans(nom: string, id: string): Promise<void> {
+    const { transaction, magasin: m } = magasin(nom, 'readwrite');
     m.delete(id);
     await attendreTransaction(transaction);
   }
@@ -119,9 +119,10 @@ export function creerStockageIndexedDB(base: IDBDatabase): Stockage {
     lireTout,
     lire,
     ecrire: (collection, enregistrement) => ecrireDans(collection, enregistrement),
-    supprimer,
+    supprimer: (collection, id) => supprimerDans(collection, id),
     lirePhoto,
     ecrirePhoto: photo => ecrireDans(MAGASIN_PHOTOS, photo),
+    supprimerPhoto: id => supprimerDans(MAGASIN_PHOTOS, id),
     toutLire,
     toutRemplacer,
   };

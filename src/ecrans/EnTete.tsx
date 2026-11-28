@@ -1,5 +1,6 @@
 import { useLangue } from '../langue/LangueContexte';
 import type { Langue } from '../langue/traduire';
+import { IconeRetour } from './icones';
 
 const langues: { code: Langue; libelle: string }[] = [
   { code: 'fr', libelle: 'FR' },
@@ -19,10 +20,16 @@ function Logo() {
   );
 }
 
-export function EnTete(props: { titre: string }) {
+export function EnTete(props: {
+  titre: string;
+  /** Texte déjà traduit sous le titre (ex. projet et réalisateur). */
+  reference?: string;
+  retour?: { libelle: string; action: () => void };
+}) {
   const { langue, changerLangue, t } = useLangue();
+  const accueil = !props.retour;
   return (
-    <header className="bandeau">
+    <header className="bandeau" data-accueil={accueil}>
       <div className="barre">
         <div className="marque">
           <Logo />
@@ -43,7 +50,14 @@ export function EnTete(props: { titre: string }) {
         </div>
       </div>
       <div className="titre-page">
+        {props.retour && (
+          <button type="button" className="retour" onClick={props.retour.action}>
+            <IconeRetour />
+            <span>{props.retour.libelle}</span>
+          </button>
+        )}
         <h1>{props.titre}</h1>
+        {props.reference && <p className="reference">{props.reference}</p>}
       </div>
     </header>
   );

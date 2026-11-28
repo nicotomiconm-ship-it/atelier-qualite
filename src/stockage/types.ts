@@ -32,6 +32,7 @@ export interface Stockage {
   supprimer(collection: NomCollection, id: string): Promise<void>;
   lirePhoto(id: string): Promise<PhotoStockee | undefined>;
   ecrirePhoto(photo: PhotoStockee): Promise<void>;
+  supprimerPhoto(id: string): Promise<void>;
   /** Lit tout le contenu en une seule fois (pour la sauvegarde). */
   toutLire(): Promise<ContenuComplet>;
   /** Remplace tout le contenu : tout réussit ou rien ne change. */

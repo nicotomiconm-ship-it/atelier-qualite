@@ -9,17 +9,22 @@ function fichiersEcrans(dossier: string): string[] {
   return readdirSync(dossier, { withFileTypes: true }).flatMap(entree => {
     const chemin = join(dossier, entree.name);
     if (entree.isDirectory()) return fichiersEcrans(chemin);
-    return entree.name.endsWith('.tsx') ? [chemin] : [];
+    const code = /\.tsx?$/.test(entree.name) && !/\.(test|d)\.ts$/.test(entree.name);
+    return code ? [chemin] : [];
   });
 }
 
 /**
  * Textes affichés : chaînes entre apostrophes droites qui commencent par une
  * majuscule suivie d'une minuscule. Les morceaux reliés par « + » sont
- * recollés ; les messages techniques « Error('…') » ne sont pas affichés.
+ * recollés ; les messages techniques « Error('…') » et « super('…') » ne
+ * sont pas affichés, ni les lignes d'import.
  */
 function textesAffiches(source: string): string[] {
-  const recolle = source.replace(/'\s*\+\s*'/g, '').replace(/Error\('[^'\n]*'\)/g, '');
+  const recolle = source
+    .replace(/'\s*\+\s*\n?\s*'/g, '')
+    .replace(/(Error|super)\('[^'\n]*'/g, '')
+    .replace(/^import .*$/gm, '');
   const trouves = recolle.match(/'[A-ZÀ-Ý][a-zà-ÿ][^'\n]*'/g) ?? [];
   return trouves.map(texte => texte.slice(1, -1));
 }
@@ -47,6 +52,20 @@ describe('traduction', () => {
     );
     expect(traduire('ro', texte, { dossiers: 2, photos: 5 })).toBe(
       'Fișier verificat: 2 tablou(ri), 5 fotografie(i).',
+    );
+  });
+
+  it('traduit les modèles avec nombres que la recherche automatique ne voit pas', () => {
+    const modeles = [
+      '1 contrôle sur {total} renseigné',
+      '{n} contrôles sur {total} renseignés',
+      '1 point non vérifié',
+      '{n} points non vérifiés',
+      '1 conforme · 1 non applicable',
+    ];
+    expect(modeles.filter(modele => !aUneTraduction(modele))).toEqual([]);
+    expect(traduire('ro', '{n} contrôles sur {total} renseignés', { n: 3, total: 4 })).toBe(
+      '3 din 4 verificări completate',
     );
   });
 

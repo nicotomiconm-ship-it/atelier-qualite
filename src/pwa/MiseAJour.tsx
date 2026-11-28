@@ -20,6 +20,13 @@ export function MiseAJour() {
     setActualiser(() => () => void mettreAJour(true));
   }, []);
 
+  useEffect(() => {
+    // Le message « hors ligne » disparaît seul après quelques secondes.
+    if (etat !== 'hors-ligne-pret') return;
+    const minuterie = setTimeout(() => setEtat('rien'), 6000);
+    return () => clearTimeout(minuterie);
+  }, [etat]);
+
   if (etat === 'nouvelle-version') {
     return (
       <div className="annonce" role="status">

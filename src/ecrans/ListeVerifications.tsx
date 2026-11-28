@@ -1,0 +1,115 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { Navigation } from '../application/navigation';
+import { compterControles, libelleStatut, statutDossier } from '../controle/progression';
+import { texteProgression } from '../controle/progression';
+import { listerDossiers } from '../dossiers/depot';
+import { nomDossier, type Dossier } from '../dossiers/modele';
+import { useLangue } from '../langue/LangueContexte';
+import { SauvegardePanneau } from '../sauvegarde/SauvegardePanneau';
+import type { EtatPersistance } from '../stockage/persistance';
+import { lireDerniereSauvegarde } from '../stockage/reglages';
+import { useStockage } from '../stockage/StockageContexte';
+import { EnTete } from './EnTete';
+import { IconePlus } from './icones';
+
+interface Etat {
+  dossiers: Dossier[];
+  photos: number;
+  derniereSauvegarde?: string;
+}
+
+function LigneDossier(props: { dossier: Dossier; ouvrir: () => void }) {
+  const { t } = useLangue();
+  const { dossier } = props;
+  const avancement = compterControles(dossier.resultats);
+  const statut = statutDossier(dossier.resultats);
+  const progression = texteProgression(avancement);
+  return (
+    <li>
+      <button type="button" className="ligne-dossier" onClick={props.ouvrir}>
+        <span className="ligne-haut">
+          <strong>{nomDossier(dossier)}</strong>
+          <span className="statut" data-statut={statut}>{t(libelleStatut[statut])}</span>
+        </span>
+        <span className="ligne-bas">
+          <span>{dossier.projet}</span>
+          <span>{t(progression.texte, { n: progression.n, total: avancement.total })}</span>
+        </span>
+        <progress value={avancement.renseignes} max={avancement.total} aria-hidden="true" />
+      </button>
+    </li>
+  );
+}
+
+export function ListeVerifications(props: {
+  navigation: Navigation;
+  persistance: EtatPersistance;
+}) {
+  const { t } = useLangue();
+  const stockage = useStockage();
+  const [etat, setEtat] = useState<Etat>();
+
+  const actualiser = useCallback(async () => {
+    const [dossiers, contenu, derniereSauvegarde] = await Promise.all([
+      listerDossiers(stockage),
+      stockage.toutLire(),
+      lireDerniereSauvegarde(stockage),
+    ]);
+    setEtat({ dossiers, photos: contenu.photos.length, derniereSauvegarde });
+  }, [stockage]);
+
+  useEffect(() => {
+    void actualiser();
+  }, [actualiser]);
+
+  const { aller } = props.navigation;
+
+  return (
+    <>
+      <EnTete titre={t('Mes vérifications')} />
+      <main className="contenu">
+        <button
+          type="button"
+          className="principal grand"
+          onClick={() => aller({ nom: 'creation' })}
+        >
+          <IconePlus />
+          {t('Nouvelle vérification')}
+        </button>
+
+        {!etat && <p className="aide">{t('Chargement…')}</p>}
+
+        {etat && etat.dossiers.length === 0 && (
+          <section className="carte vide">
+            <p><strong>{t('Aucune vérification pour l’instant.')}</strong></p>
+            <p className="aide">{t('Créez une vérification pour commencer.')}</p>
+          </section>
+        )}
+
+        {etat && etat.dossiers.length > 0 && (
+          <ul className="liste-dossiers" aria-label={t('Mes vérifications')}>
+            {etat.dossiers.map(dossier => (
+              <LigneDossier
+                key={dossier.id}
+                dossier={dossier}
+                ouvrir={() => aller({ nom: 'dossier', id: dossier.id })}
+              />
+            ))}
+          </ul>
+        )}
+
+        {etat && (
+          <SauvegardePanneau
+            dossiers={etat.dossiers.length}
+            photos={etat.photos}
+            derniereSauvegarde={etat.derniereSauvegarde}
+            persistance={props.persistance}
+            onModification={() => void actualiser()}
+          />
+        )}
+
+        <p className="version">{t('Version')} {__VERSION_APPLICATION__}</p>
+      </main>
+    </>
+  );
+}

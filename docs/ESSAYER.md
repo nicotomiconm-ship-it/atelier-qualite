@@ -50,10 +50,18 @@ Deux façons d'avoir le parcours complet sur le téléphone :
   (ex. `http://192.168.1.20:4173`), choisir « Enabled », relancer Chrome. Cela abaisse la
   sécurité **uniquement pour cette adresse** ; remettre « Disabled » après l'essai.
 
-## Ce qu'on peut essayer à l'étape 1
+## Ce qu'on peut essayer (étape 2)
 
 - Choix FR / RO en haut à droite (le choix est retenu).
-- « Ajouter un tableau fictif » : crée un tableau d'essai avec une photo fictive.
+- « Nouvelle vérification » : créer un tableau fictif (projet, installation, schéma, codes
+  salariés). Essayer un schéma « … rev B » (refusé) ou deux fois le même salarié en mode
+  panneau et porte séparés (refusé).
+- Parcours : Visuel → Matériel → Serrage et sections → Continuité, avec la barre
+  d'avancement et le badge de chaque étape.
+- Changer un résultat déjà saisi : un motif de correction est demandé ; l'historique garde
+  tout.
+- Revenir à « Mes vérifications » : le statut passe de « À faire » à « En cours » puis
+  « Prêt à terminer ».
 - « Exporter une sauvegarde » : télécharge un fichier `.aqsauvegarde`.
 - « Importer une sauvegarde » : vérifie le fichier, affiche son contenu, demande confirmation.
   Un fichier modifié à la main est refusé.

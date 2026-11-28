@@ -465,6 +465,25 @@ pas, le choix retenu est le plus prudent : aucune formule, aucun poids, aucun se
 | P11 | Tous les messages passent par le dictionnaire FR/RO. |
 | P12 | `ro.json` repris tel quel à l'étape 1 ; nettoyage plus tard. |
 
+### 12.2 Mise en œuvre de l'étape 2 (parcours assistant)
+
+Règles portées à l'identique (code dans `src/controle/` et `src/dossiers/`, tests à côté) :
+motif obligatoire pour toute correction, justification pour « Non applicable », motif pour
+Matériel et Continuité « Non vérifié », journal jamais réécrit (limite 5 000), progression
+qui compte « Non vérifié » comme renseigné, badges d'étape et leur ordre de priorité,
+expression de refus des suffixes de révision, numéro de schéma comparé sans espaces ni
+majuscules, deux salariés distincts en mode séparé.
+
+Choix propres à la V2, sans effet sur une formule, un poids ou un seuil :
+
+| Sujet | Ancienne version | V2 |
+|---|---|---|
+| « Non conforme » | Ouvre la fiche de défaut. | Étape 2 : demande une description de l'écart (obligatoire). Étape 3 : fiche de défaut. |
+| Salariés | Liste de noms gérée par le responsable. | Code libre (ex. TB-03), mis en majuscules ; codes déjà utilisés proposés. |
+| Vérificateur | Compte connecté. | Code saisi à la création, retenu sur l'appareil. |
+| Statuts « Terminé » | Après le bilan. | Viendront avec le bilan, à l'étape 3. |
+| Tableaux fictifs de l'étape 1 | — | Retirés automatiquement au démarrage. |
+
 ---
 
 ## 13. Les 38 tests en échec

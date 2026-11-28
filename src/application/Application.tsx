@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Accueil } from '../ecrans/Accueil';
+import { retirerDonneesEssai } from '../dossiers/nettoyage';
+import { CreationDossier } from '../ecrans/CreationDossier';
+import { EcranDossier } from '../ecrans/EcranDossier';
+import { ListeVerifications } from '../ecrans/ListeVerifications';
 import { FournisseurLangue } from '../langue/LangueContexte';
 import { langueParDefaut, traduire, type Langue } from '../langue/traduire';
 import { MiseAJour } from '../pwa/MiseAJour';
@@ -8,6 +11,7 @@ import { demanderPersistance, type EtatPersistance } from '../stockage/persistan
 import { enregistrerLangue, lireLangue } from '../stockage/reglages';
 import { FournisseurStockage } from '../stockage/StockageContexte';
 import type { Stockage } from '../stockage/types';
+import { useNavigation, type Navigation } from './navigation';
 
 type Demarrage =
   | { etat: 'chargement' }
@@ -16,13 +20,26 @@ type Demarrage =
 
 async function demarrer() {
   const stockage = creerStockageIndexedDB(await ouvrirBase());
+  // Les tableaux fictifs du bouton d'essai de l'étape 1 n'ont plus lieu d'être.
+  await retirerDonneesEssai(stockage);
   const [langue, persistance] = await Promise.all([lireLangue(stockage), demanderPersistance()]);
   return { stockage, langue, persistance };
+}
+
+function EcranActuel(props: { navigation: Navigation; persistance: EtatPersistance }) {
+  const { navigation } = props;
+  const { ecran } = navigation;
+  if (ecran.nom === 'creation') return <CreationDossier navigation={navigation} />;
+  if (ecran.nom === 'dossier') {
+    return <EcranDossier key={ecran.id} id={ecran.id} navigation={navigation} />;
+  }
+  return <ListeVerifications navigation={navigation} persistance={props.persistance} />;
 }
 
 export function Application() {
   const [demarrage, setDemarrage] = useState<Demarrage>({ etat: 'chargement' });
   const [langue, setLangue] = useState<Langue>(langueParDefaut(navigator.languages));
+  const navigation = useNavigation();
 
   useEffect(() => {
     demarrer()
@@ -54,7 +71,7 @@ export function Application() {
     <FournisseurStockage stockage={demarrage.stockage}>
       <FournisseurLangue langue={langue} changerLangue={changerLangue}>
         <MiseAJour />
-        <Accueil persistance={demarrage.persistance} />
+        <EcranActuel navigation={navigation} persistance={demarrage.persistance} />
       </FournisseurLangue>
     </FournisseurStockage>
   );
