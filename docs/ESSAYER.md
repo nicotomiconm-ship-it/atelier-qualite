@@ -50,7 +50,17 @@ Deux façons d'avoir le parcours complet sur le téléphone :
   (ex. `http://192.168.1.20:4173`), choisir « Enabled », relancer Chrome. Cela abaisse la
   sécurité **uniquement pour cette adresse** ; remettre « Disabled » après l'essai.
 
-## Ce qu'on peut essayer (étape 3)
+## Ce qu'on peut essayer (étape 4)
+
+- Tuile « Bilan » d'un tableau → « Rapport : PDF, CSV, Excel ».
+  - « Imprimer / PDF » puis, comme imprimante, « Enregistrer en PDF ».
+  - « CSV » et « Excel » enregistrent le fichier dans les téléchargements.
+- « Mes vérifications » → « Mes statistiques » : chiffres, barres par gravité et catégorie,
+  export CSV/Excel de tous les défauts.
+- Importer une sauvegarde venant d'un autre téléphone → « Ajouter les tableaux absents ».
+- Bandeau « Pensez à sauvegarder » : après une vérification terminée, ou au bout de 7 jours.
+
+## Ce qu'on pouvait déjà essayer (étape 3)
 
 - Sur un contrôle, « Non conforme » ouvre la fiche de défaut : description, gravité,
   photo (prise ou choisie), zone en mode panneau et porte séparés.

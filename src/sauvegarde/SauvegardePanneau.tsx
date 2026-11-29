@@ -5,6 +5,7 @@ import { useStockage } from '../stockage/StockageContexte';
 import type { ContenuComplet } from '../stockage/types';
 import { lireTexte, partager, peutPartager, telecharger } from './fichiers';
 import { ErreurSauvegarde, type CodeErreurSauvegarde } from './format';
+import { fusionnerSauvegarde, planifierFusion } from './fusion';
 import {
   analyserSauvegarde,
   confirmerExport,
@@ -29,7 +30,14 @@ const protections: Record<EtatPersistance, string> = {
 
 /** Le texte est gardé en français et traduit à l'affichage. */
 type Message = { ton: 'succes' | 'erreur'; texte: string };
-type ImportEnAttente = { contenu: ContenuComplet; dossiers: number; photos: number };
+type ImportEnAttente = {
+  contenu: ContenuComplet;
+  dossiers: number;
+  photos: number;
+  /** Tableaux que « Ajouter » apporterait ; les autres sont déjà là. */
+  nouveaux: number;
+  dejaPresents: number;
+};
 /** Fichier préparé : l'utilisateur choisit ensuite de l'enregistrer ou de le partager. */
 type ExportPret = { nom: string; texte: string; le: string; partageable: boolean };
 
@@ -109,7 +117,13 @@ export function SauvegardePanneau(props: {
     setMessage(undefined);
     try {
       const { contenu, resume } = await analyserSauvegarde(await lireTexte(fichier));
-      setEnAttente({ contenu, ...resume });
+      const plan = planifierFusion(await stockage.toutLire(), contenu);
+      setEnAttente({
+        contenu,
+        ...resume,
+        nouveaux: plan.ajoutes.length,
+        dejaPresents: plan.ignores.length,
+      });
     } catch (erreur) {
       const texte = erreur instanceof ErreurSauvegarde
         ? messagesErreur[erreur.code]
@@ -126,6 +140,26 @@ export function SauvegardePanneau(props: {
     try {
       await remplacerParSauvegarde(stockage, enAttente.contenu);
       setMessage({ ton: 'succes', texte: 'Données importées.' });
+      props.onModification();
+    } catch {
+      setMessage({ ton: 'erreur', texte: 'Import impossible. Aucune donnée n’a été modifiée.' });
+    } finally {
+      setEnAttente(undefined);
+      setOccupe(false);
+    }
+  }
+
+  async function ajouterAbsents() {
+    if (!enAttente) return;
+    setOccupe(true);
+    try {
+      const plan = await fusionnerSauvegarde(stockage, enAttente.contenu);
+      setMessage({
+        ton: 'succes',
+        texte: plan.ignores.length
+          ? 'Tableaux ajoutés. Les tableaux déjà présents n’ont pas été modifiés.'
+          : 'Tableaux ajoutés.',
+      });
       props.onModification();
     } catch {
       setMessage({ ton: 'erreur', texte: 'Import impossible. Aucune donnée n’a été modifiée.' });
@@ -165,15 +199,38 @@ export function SauvegardePanneau(props: {
             })}
           </p>
           <p id="question-import">
-            <strong>
-              {t('Remplacer les données de cet appareil par ce fichier ? '
-                + 'Les données actuelles seront effacées.')}
-            </strong>
+            {t('{nouveaux} tableau(x) absent(s) de cet appareil, {presents} déjà présent(s).', {
+              nouveaux: enAttente.nouveaux,
+              presents: enAttente.dejaPresents,
+            })}
           </p>
           <div className="actions">
+            <button
+              type="button"
+              className="principal"
+              disabled={occupe || enAttente.nouveaux === 0}
+              onClick={ajouterAbsents}
+            >
+              {t('Ajouter les tableaux absents')}
+            </button>
+          </div>
+          <p className="aide">
+            {t('Pour le partage entre collègues : '
+              + 'les tableaux déjà présents ne sont pas modifiés.')}
+          </p>
+          <details className="details-type">
+            <summary>{t('Restaurer : remplacer toutes les données')}</summary>
+            <p>
+              <strong>
+                {t('Remplacer les données de cet appareil par ce fichier ? '
+                  + 'Les données actuelles seront effacées.')}
+              </strong>
+            </p>
             <button type="button" className="danger" disabled={occupe} onClick={remplacer}>
               {t('Remplacer')}
             </button>
+          </details>
+          <div className="actions">
             <button type="button" className="secondaire" disabled={occupe} onClick={annuler}>
               {t('Annuler')}
             </button>

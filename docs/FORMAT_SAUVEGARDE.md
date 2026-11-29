@@ -66,18 +66,26 @@ Code de référence : `src/sauvegarde/outils.ts` (`jsonCanonique`, `sha256Hex`) 
 6. Chaque photo : taille et SHA-256 identiques → sinon « photo abîmée ».
 
 Au moindre écart, **rien n'est importé**. Si tout est correct, l'application affiche le nombre
-de tableaux et de photos et demande une confirmation. Le remplacement se fait ensuite en une
-seule opération : tout réussit ou rien ne change.
+de tableaux et de photos, combien sont absents de l'appareil, et propose :
+
+- **Ajouter les tableaux absents** (partage entre collègues) : les tableaux du fichier qui
+  n'existent pas sur l'appareil sont ajoutés avec leurs photos. Un tableau déjà présent
+  (même identifiant) ou dont le numéro de schéma est déjà utilisé n'est **jamais modifié**.
+  Les réglages de l'appareil ne changent pas.
+- **Restaurer : remplacer toutes les données** : les données de l'appareil sont remplacées
+  par celles du fichier.
+
+Dans les deux cas, l'écriture se fait en une seule opération : tout réussit ou rien ne change.
 
 ## Réglages propres à l'appareil
 
 La langue (`langue`) et la date de dernière sauvegarde (`derniere-sauvegarde`) ne sont pas
 exportées. À l'import, ceux de l'appareil sont conservés.
 
-## Limites connues (étape 1)
+## Limites connues
 
-- L'import **remplace** les données de l'appareil. La fusion de deux appareils (partage entre
-  les deux utilisateurs) viendra à l'étape 4.
 - Le fichier n'est pas chiffré : il doit être rangé et transmis avec soin.
-- Le contenu des dossiers n'est pas encore figé : son format sera fixé aux étapes 2 et 3,
-  avec une montée de `version` si nécessaire.
+- Un même tableau modifié sur deux appareils n'est pas fusionné : celui de l'appareil est
+  gardé tel quel.
+- Sur téléphone, le fichier est enregistré comme fichier binaire pour garder son nom
+  `.aqsauvegarde` ; Android ne sait pas l'ouvrir seul : on l'importe depuis l'application.

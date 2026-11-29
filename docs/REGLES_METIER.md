@@ -505,6 +505,19 @@ Choix propres à la V2, sans effet sur une formule, un poids ou un seuil :
 | Entretien ≥ 7 erreurs, alertes | Responsable. | Non construits (P2). |
 | Photos | 3 000 px / qualité 0,9 (local) ; 2 400 px / 500 Kio (cloud). | JPEG, 2 400 px au plus, 500 Kio au plus, qualité baissée puis taille réduite si besoin. |
 
+### 12.4 Mise en œuvre de l'étape 4 (rapports, statistiques, sauvegarde)
+
+Choix validés par le technicien le 29 novembre 2026 :
+
+| Sujet | Choix |
+|---|---|
+| Rapport PDF | Mise en page dans l'application, puis « Imprimer → Enregistrer en PDF » du téléphone. Aucune dépendance. |
+| Excel | Fichier `.xlsx` fabriqué avec la bibliothèque fflate (archive zip, ~30 Ko). Trois onglets : Synthèse, Contrôles, Défauts. |
+| CSV | Une ligne par fiche de défaut, séparateur « ; », marque UTF-8 ; un texte commençant par = + - @ est neutralisé (protection contre les formules). |
+| Statistiques | Mes vérifications : tableaux par statut, défauts par gravité, catégorie et type, résolus et ouverts. Aucune note de salarié (P9). |
+| Partage | « Ajouter les tableaux absents » ; un tableau déjà présent n'est jamais modifié. « Remplacer » reste possible pour restaurer. |
+| Rappel | Bandeau si aucune sauvegarde, si une vérification a été terminée depuis la dernière, ou si elle date de plus de 7 jours. |
+
 ---
 
 ## 13. Les 38 tests en échec

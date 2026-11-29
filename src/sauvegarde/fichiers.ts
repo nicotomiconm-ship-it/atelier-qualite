@@ -6,13 +6,13 @@
  */
 export const TYPE_FICHIER = 'application/octet-stream';
 
-export function creerFichier(nom: string, texte: string): File {
-  return new File([texte], nom, { type: TYPE_FICHIER });
+export function creerFichier(nom: string, contenu: string | Uint8Array<ArrayBuffer>): File {
+  return new File([contenu], nom, { type: TYPE_FICHIER });
 }
 
 /** Propose le fichier au téléchargement (dossier « Téléchargements »). */
-export function telecharger(nom: string, texte: string): void {
-  const adresse = URL.createObjectURL(creerFichier(nom, texte));
+export function telecharger(nom: string, contenu: string | Uint8Array<ArrayBuffer>): void {
+  const adresse = URL.createObjectURL(creerFichier(nom, contenu));
   const lien = document.createElement('a');
   lien.href = adresse;
   lien.download = nom;

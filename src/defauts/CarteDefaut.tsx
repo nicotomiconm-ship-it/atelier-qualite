@@ -13,9 +13,10 @@ import { messagesDefaut } from './FormulaireDefaut';
 import {
   correctionActive,
   ErreurDefaut,
-  estResolu,
   evenementsDuDefaut,
+  libelleSuivi,
   libelleZone,
+  suiviDefaut,
   photosDuDefaut,
   type EvenementDefaut,
   type TypeEvenementDefaut,
@@ -44,11 +45,8 @@ const MENTION_COURTE =
 type Action = 'correction' | 'comptage' | undefined;
 
 function etatAffiche(journal: readonly EvenementDefaut[], dernier: EvenementDefaut) {
-  if (estResolu(journal, dernier.defautId)) return { cle: 'resolu', texte: 'Résolu' };
-  if (dernier.fiche.state === 'À revérifier') {
-    return { cle: 'a-valider', texte: 'Correction à valider' };
-  }
-  return { cle: 'a-corriger', texte: 'À corriger' };
+  const cle = suiviDefaut(journal, dernier.defautId);
+  return { cle, texte: libelleSuivi[cle] };
 }
 
 export function CarteDefaut(props: {

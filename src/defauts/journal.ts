@@ -140,6 +140,21 @@ export function estResolu(journal: readonly EvenementDefaut[], defautId: string)
   return Boolean(dernier?.fiche.state === 'Clôturé' && correction && validation);
 }
 
+export type SuiviDefaut = 'a-corriger' | 'a-valider' | 'resolu';
+
+export const libelleSuivi: Record<SuiviDefaut, string> = {
+  'a-corriger': 'À corriger',
+  'a-valider': 'Correction à valider',
+  resolu: 'Résolu',
+};
+
+/** Où en est un défaut, pour l'affichage et les rapports. */
+export function suiviDefaut(journal: readonly EvenementDefaut[], defautId: string): SuiviDefaut {
+  if (estResolu(journal, defautId)) return 'resolu';
+  const dernier = evenementsDuDefaut(journal, defautId).at(-1);
+  return dernier?.fiche.state === 'À revérifier' ? 'a-valider' : 'a-corriger';
+}
+
 export type EtapePhoto = 'initial' | 'correction' | 'verification';
 
 /** Photos d'un défaut, avec l'étape où elles ont été prises, sans doublon. */

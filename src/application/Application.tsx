@@ -3,6 +3,8 @@ import { retirerDonneesEssai } from '../dossiers/nettoyage';
 import { CreationDossier } from '../ecrans/CreationDossier';
 import { EcranDossier } from '../ecrans/EcranDossier';
 import { ListeVerifications } from '../ecrans/ListeVerifications';
+import { EcranRapport } from '../rapports/EcranRapport';
+import { EcranStatistiques } from '../statistiques/EcranStatistiques';
 import { FournisseurLangue } from '../langue/LangueContexte';
 import { langueParDefaut, traduire, type Langue } from '../langue/traduire';
 import { MiseAJour } from '../pwa/MiseAJour';
@@ -30,6 +32,10 @@ function EcranActuel(props: { navigation: Navigation; persistance: EtatPersistan
   const { navigation } = props;
   const { ecran } = navigation;
   if (ecran.nom === 'creation') return <CreationDossier navigation={navigation} />;
+  if (ecran.nom === 'statistiques') return <EcranStatistiques navigation={navigation} />;
+  if (ecran.nom === 'rapport') {
+    return <EcranRapport key={ecran.id} id={ecran.id} navigation={navigation} />;
+  }
   if (ecran.nom === 'dossier') {
     return <EcranDossier key={ecran.id} id={ecran.id} navigation={navigation} />;
   }

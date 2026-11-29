@@ -8,6 +8,7 @@ import { texteProgression } from '../controle/progression';
 import { listerDossiers } from '../dossiers/depot';
 import { donneesBilan, nomDossier, type Dossier } from '../dossiers/modele';
 import { useLangue } from '../langue/LangueContexte';
+import { messageRappel, motifRappel } from '../sauvegarde/rappel';
 import { SauvegardePanneau } from '../sauvegarde/SauvegardePanneau';
 import type { EtatPersistance } from '../stockage/persistance';
 import { lireDerniereSauvegarde } from '../stockage/reglages';
@@ -70,11 +71,25 @@ export function ListeVerifications(props: {
   }, [actualiser]);
 
   const { aller } = props.navigation;
+  const rappel = etat ? motifRappel(etat.dossiers, etat.derniereSauvegarde, Date.now()) : undefined;
+  const allerALaSauvegarde = () =>
+    document.getElementById('titre-sauvegarde')?.scrollIntoView({ behavior: 'smooth' });
 
   return (
     <>
       <EnTete titre={t('Mes vérifications')} />
       <main className="contenu">
+        {rappel && (
+          <div className="rappel" role="status">
+            <p>
+              <strong>{t('Pensez à sauvegarder.')}</strong> {t(messageRappel[rappel])}
+            </p>
+            <button type="button" className="principal" onClick={allerALaSauvegarde}>
+              {t('Sauvegarder maintenant')}
+            </button>
+          </div>
+        )}
+
         <button
           type="button"
           className="principal grand"
@@ -83,6 +98,16 @@ export function ListeVerifications(props: {
           <IconePlus />
           {t('Nouvelle vérification')}
         </button>
+
+        {etat && etat.dossiers.length > 0 && (
+          <button
+            type="button"
+            className="secondaire grand"
+            onClick={() => aller({ nom: 'statistiques' })}
+          >
+            {t('Mes statistiques')}
+          </button>
+        )}
 
         {!etat && <p className="aide">{t('Chargement…')}</p>}
 

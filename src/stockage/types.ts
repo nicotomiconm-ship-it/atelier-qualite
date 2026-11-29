@@ -37,4 +37,6 @@ export interface Stockage {
   toutLire(): Promise<ContenuComplet>;
   /** Remplace tout le contenu : tout réussit ou rien ne change. */
   toutRemplacer(contenu: ContenuComplet): Promise<void>;
+  /** Ajoute des enregistrements sans rien effacer : tout réussit ou rien ne change. */
+  toutAjouter(contenu: ContenuComplet): Promise<void>;
 }

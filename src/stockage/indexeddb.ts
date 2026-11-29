@@ -94,11 +94,19 @@ export function creerStockageIndexedDB(base: IDBDatabase): Stockage {
   }
 
   async function toutRemplacer(contenu: ContenuComplet): Promise<void> {
+    return ecrireEnBloc(contenu, true);
+  }
+
+  async function toutAjouter(contenu: ContenuComplet): Promise<void> {
+    return ecrireEnBloc(contenu, false);
+  }
+
+  async function ecrireEnBloc(contenu: ContenuComplet, effacer: boolean): Promise<void> {
     // Une seule transaction : si une écriture échoue, tout est annulé.
     const transaction = base.transaction(tousLesMagasins, 'readwrite');
     const remplir = (nom: string, valeurs: object[]) => {
       const m = transaction.objectStore(nom);
-      m.clear();
+      if (effacer) m.clear();
       for (const valeur of valeurs) m.put(valeur);
     };
     const fin = attendreTransaction(transaction);
@@ -125,5 +133,6 @@ export function creerStockageIndexedDB(base: IDBDatabase): Stockage {
     supprimerPhoto: id => supprimerDans(MAGASIN_PHOTOS, id),
     toutLire,
     toutRemplacer,
+    toutAjouter,
   };
 }

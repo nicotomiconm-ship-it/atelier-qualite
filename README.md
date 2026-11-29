@@ -20,6 +20,8 @@ sauvegarde par fichier vérifié (SHA-256).
 | `notation/` | Note sur 100 et attributions (portées à l'identique, non affichées). |
 | `bilan/` | Bilan de fin de vérification, réserves, reprise. |
 | `photos/` | Prise, compression (2 400 px, 500 Kio) et affichage des photos. |
+| `rapports/` | Rapport imprimable (PDF), CSV et Excel d'un tableau. |
+| `statistiques/` | Statistiques personnelles de mes vérifications. |
 | `ecrans/` | Écrans : liste, création, contrôle d'un tableau. |
 | `stockage/` | Seule couche qui touche aux données (IndexedDB). |
 | `sauvegarde/` | Export / import de fichier avec contrôle d'intégrité. |
@@ -43,6 +45,7 @@ sauvegarde par fichier vérifié (SHA-256).
 | Dépendance | Utilité |
 |---|---|
 | react, react-dom | Construire les écrans. |
+| fflate | Fabriquer les fichiers Excel (archives zip). |
 | vite, @vitejs/plugin-react | Lancer et construire l'application. |
 | typescript, @types/* | Vérifier le code avant exécution. |
 | vitest | Tests automatiques. |

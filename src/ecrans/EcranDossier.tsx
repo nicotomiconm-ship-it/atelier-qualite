@@ -291,6 +291,15 @@ export function EcranDossier(props: { id: string; navigation: Navigation }) {
         )}
 
         {vue.type === 'bilan' && (
+          <button
+            type="button"
+            className="secondaire grand"
+            onClick={() => props.navigation.aller({ nom: 'rapport', id: dossier.id })}
+          >
+            {t('Rapport : PDF, CSV, Excel')}
+          </button>
+        )}
+        {vue.type === 'bilan' && (
           <SectionBilan
             dossier={dossier}
             modifie={setDossier}

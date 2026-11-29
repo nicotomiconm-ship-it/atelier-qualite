@@ -5,11 +5,16 @@ import { useCallback, useEffect, useState } from 'react';
 export type Ecran =
   | { nom: 'liste' }
   | { nom: 'creation' }
-  | { nom: 'dossier'; id: string };
+  | { nom: 'dossier'; id: string }
+  | { nom: 'rapport'; id: string }
+  | { nom: 'statistiques' };
 
 export function lireEcran(ancre: string): Ecran {
   const chemin = ancre.replace(/^#\/?/, '');
   if (chemin === 'nouveau') return { nom: 'creation' };
+  if (chemin === 'statistiques') return { nom: 'statistiques' };
+  const rapport = chemin.match(/^rapport\/([\w-]+)$/);
+  if (rapport?.[1]) return { nom: 'rapport', id: rapport[1] };
   const dossier = chemin.match(/^dossier\/([\w-]+)$/);
   if (dossier?.[1]) return { nom: 'dossier', id: dossier[1] };
   return { nom: 'liste' };
@@ -18,6 +23,8 @@ export function lireEcran(ancre: string): Ecran {
 export function adresseEcran(ecran: Ecran): string {
   if (ecran.nom === 'creation') return '#/nouveau';
   if (ecran.nom === 'dossier') return '#/dossier/' + ecran.id;
+  if (ecran.nom === 'rapport') return '#/rapport/' + ecran.id;
+  if (ecran.nom === 'statistiques') return '#/statistiques';
   return '#/';
 }
 
