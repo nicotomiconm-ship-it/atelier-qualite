@@ -1,5 +1,13 @@
 // Fichier Excel (.xlsx) : une archive zip de fichiers XML, fabriquée avec fflate.
 import { strToU8, zipSync } from 'fflate';
+import {
+  libelleNote,
+  lignesConformite,
+  lignesQualite,
+  TITRE_CONFORMITE,
+  TITRE_QUALITE,
+  type Ligne,
+} from '../bilan/lignes-qualite';
 import type { RapportTableau } from './contenu';
 import { colonnesCsv } from './csv';
 
@@ -140,11 +148,16 @@ export function creerClasseur(feuilles: readonly Feuille[]): Uint8Array<ArrayBuf
   return new Uint8Array(zipSync(fichiers, { level: 6 }));
 }
 
-type Traduire = (texte: string) => string;
+type Traduire = (texte: string, valeurs?: Record<string, string | number>) => string;
 type FormaterDate = (iso: string) => string;
+
+function traduireLignes(lignes: readonly Ligne[], t: Traduire): Cellule[][] {
+  return lignes.map(([libelle, valeur]) => [t(libelle), valeur]);
+}
 
 function feuilleSynthese(r: RapportTableau, t: Traduire, date: FormaterDate): Feuille {
   const b = r.bilan;
+  const premier = r.qualite.premier;
   const lignes: Cellule[][] = [
     [t('Tableau'), r.nom],
     [t('Projet'), r.projet],
@@ -153,11 +166,11 @@ function feuilleSynthese(r: RapportTableau, t: Traduire, date: FormaterDate): Fe
     [t('Vérificateur'), r.verificateur],
     [t('Statut'), t(r.libelleStatut)],
     [t('Vérification visuelle'), r.visuel ? t(r.visuel) : ''],
-    [t('Fiches de non-conformité'), b.nonConformities],
-    [t('Défauts techniques comptabilisés'), b.technicalDefects],
-    [t('Éléments concernés'), b.affectedElements],
-    [t('Défauts résolus'), b.resolved],
-    [t('Défauts ouverts'), b.open],
+    [t(TITRE_QUALITE), ''],
+    [t(libelleNote(premier)), premier.note],
+    ...traduireLignes(lignesQualite(premier), t),
+    [t(TITRE_CONFORMITE), ''],
+    ...traduireLignes(lignesConformite(r.qualite.conformite, t), t),
     [t('Réserves'), b.reservations],
     [t('Observation finale'), b.observation ?? ''],
     [t('Date de fin'), r.bilanTermine ? date(b.endedAt) : ''],
@@ -168,7 +181,7 @@ function feuilleSynthese(r: RapportTableau, t: Traduire, date: FormaterDate): Fe
 
 function feuilleControles(r: RapportTableau, t: Traduire, date: FormaterDate): Feuille {
   const entete = ['Contrôle', 'Résultat', 'Justification', 'Commentaire', 'Corrections', 'Date']
-    .map(t);
+    .map(texte => t(texte));
   const lignes: Cellule[][] = r.controles.map(c => [
     t(c.titre), t(c.resultat), c.justification, c.commentaire, c.corrections,
     c.le ? date(c.le) : '',
@@ -190,7 +203,8 @@ export function feuilleDefauts(
     d.zone ? t(d.zone) : '', d.salarie, d.correction, date(d.constateLe),
   ]));
   const largeurs = [16, 22, 14, 14, 12, 18, 5, 40, 26, 14, 26, 10, 9, 18, 9, 9, 18, 10, 36, 18];
-  return { nom: t('Défauts'), largeurs, lignes: [colonnesCsv.map(t), ...lignes], entete: true };
+  const entete = colonnesCsv.map(texte => t(texte));
+  return { nom: t('Défauts'), largeurs, lignes: [entete, ...lignes], entete: true };
 }
 
 export function classeurRapport(r: RapportTableau, t: Traduire, date: FormaterDate) {

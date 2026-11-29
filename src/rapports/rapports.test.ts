@@ -69,6 +69,47 @@ describe('contenu du rapport', () => {
     expect(rapport.libelleStatut).toBe('En cours');
     expect(nomFichierRapport(rapport, '.xlsx')).toBe('rapport_ES26-001A_2026-11-29.xlsx');
   });
+
+  it('donne la note provisoire, les erreurs, les éléments et la remise en conformité', () => {
+    const rapport = construireRapport(dossierFictif(), '2026-11-29T10:00:00.000Z');
+    // Critique (20) + Mineur (1) : 100 − 21 = 79, avant tout bilan.
+    expect(rapport.qualite.premier).toMatchObject({
+      etat: 'provisoire',
+      note: 79,
+      penalite: 21,
+      defauts: 2,
+      erreurs: 2,
+      elements: 2,
+      trouvesApres: 0,
+    });
+    expect(rapport.qualite.conformite).toMatchObject({
+      resolus: 1,
+      ouverts: 1,
+      bloquantsOuverts: 1,
+      delaiMoyen: 2 * 60_000,
+    });
+    expect(rapport.pointsCorriges).toEqual([]);
+  });
+
+  it('fige la note au premier bilan et compte les défauts trouvés après', () => {
+    const dossier = dossierFictif();
+    const fin = {
+      id: 'b1', session: 'b1', version: 1, type: 'fin' as const,
+      le: ctx(7).le, auteur: 'VF-01', motif: '',
+    };
+    const defauts = constaterDefaut(dossier.defauts, 'f3', {
+      description: 'Défaut vu après la reprise',
+      severity: 'Majeur',
+    }, dossier, ctx(8));
+    const rapport = construireRapport({ ...dossier, defauts, bilans: [fin] }, LE);
+    expect(rapport.qualite.premier).toMatchObject({
+      etat: 'fige',
+      note: 79,
+      defauts: 2,
+      trouvesApres: 1,
+    });
+    expect(rapport.qualite.conformite.ouverts).toBe(2);
+  });
 });
 
 describe('CSV', () => {
@@ -114,6 +155,11 @@ describe('Excel', () => {
     const classeur = strFromU8(fichiers['xl/workbook.xml']!);
     expect(classeur).toContain('name="Synthèse"');
     expect(classeur).toContain('name="Défauts"');
+    const synthese = strFromU8(fichiers['xl/worksheets/sheet1.xml']!);
+    expect(synthese).toContain('Qualité à l’arrivée');
+    expect(synthese).toContain('Note provisoire</t></is></c><c r="B9"><v>79</v>');
+    expect(synthese).toContain('Délai moyen de correction');
+    expect(synthese).not.toContain('Fiches de non-conformité');
     const defauts = strFromU8(fichiers['xl/worksheets/sheet3.xml']!);
     expect(defauts).toContain('=SOMME(A1) ; texte &quot;piégé&quot;');
     expect(defauts).toContain('<c r="O2"><v>1</v></c>');

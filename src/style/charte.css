@@ -850,6 +850,40 @@ progress::-moz-progress-bar {
   background: var(--safran-clair);
 }
 
+.bloc-qualite {
+  display: grid;
+  gap: 4px;
+}
+
+.bloc-qualite h3 {
+  margin: 4px 0 0;
+  font-size: 17px;
+}
+
+.bloc-qualite .faits {
+  margin: 4px 0 6px;
+}
+
+.note-tableau {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sauge);
+}
+
+.bloc-qualite[data-etat='provisoire'] .note-tableau {
+  background: var(--safran-clair);
+}
+
+.note-valeur {
+  font-size: 26px;
+  white-space: nowrap;
+}
+
 .reserves ul {
   display: grid;
   gap: 8px;
@@ -1014,6 +1048,11 @@ progress::-moz-progress-bar {
 .rapport-chiffres td {
   text-align: right;
   font-weight: 700;
+}
+
+.rapport-chiffres td.rapport-note {
+  font-size: 1.3em;
+  white-space: nowrap;
 }
 
 .rapport-defaut {

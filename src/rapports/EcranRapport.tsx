@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Navigation } from '../application/navigation';
-import { PORTEE_BILAN } from '../bilan/SectionBilan';
+import {
+  AIDE_QUALITE,
+  libelleNote,
+  lignesConformite,
+  lignesQualite,
+  texteNote,
+  TITRE_CONFORMITE,
+  TITRE_QUALITE,
+} from '../bilan/lignes-qualite';
+import { MENTION_POINT_CORRIGE, PORTEE_BILAN } from '../bilan/SectionBilan';
 import { libelleChoixPoint } from '../controle/programme';
 import { lireDossier } from '../dossiers/depot';
 import type { Dossier } from '../dossiers/modele';
@@ -71,6 +80,7 @@ export function EcranRapport(props: { id: string; navigation: Navigation }) {
   if (!rapport) return <p className="demarrage">{t('Tableau introuvable.')}</p>;
 
   const b = rapport.bilan;
+  const premier = rapport.qualite.premier;
   const exporterCsv = () =>
     telecharger(nomFichierRapport(rapport, '.csv'), csvDefauts([rapport], t, date));
   const exporterExcel = () =>
@@ -128,16 +138,28 @@ export function EcranRapport(props: { id: string; navigation: Navigation }) {
                 : t('Vérification terminée sans réserve')
               : t('État actuel du tableau')}
           </h2>
+          {rapport.bilanTermine && (
+            <p>{t('Date de fin')} : <strong>{date(b.endedAt)}</strong></p>
+          )}
+          <h3>{t(TITRE_QUALITE)}</h3>
           <table className="rapport-chiffres">
             <tbody>
-              <tr><th>{t('Fiches de non-conformité')}</th><td>{b.nonConformities}</td></tr>
-              <tr><th>{t('Défauts techniques comptabilisés')}</th><td>{b.technicalDefects}</td></tr>
-              <tr><th>{t('Éléments concernés')}</th><td>{b.affectedElements}</td></tr>
-              <tr><th>{t('Défauts résolus')}</th><td>{b.resolved}</td></tr>
-              <tr><th>{t('Défauts ouverts')}</th><td>{b.open}</td></tr>
-              {rapport.bilanTermine && (
-                <tr><th>{t('Date de fin')}</th><td>{date(b.endedAt)}</td></tr>
-              )}
+              <tr>
+                <th>{t(libelleNote(premier))}</th>
+                <td className="rapport-note">{texteNote(premier)}</td>
+              </tr>
+              {lignesQualite(premier).map(([libelle, valeur]) => (
+                <tr key={libelle}><th>{t(libelle)}</th><td>{valeur}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="aide">{t(AIDE_QUALITE)}</p>
+          <h3>{t(TITRE_CONFORMITE)}</h3>
+          <table className="rapport-chiffres">
+            <tbody>
+              {lignesConformite(rapport.qualite.conformite, t).map(([libelle, valeur]) => (
+                <tr key={libelle}><th>{t(libelle)}</th><td>{valeur}</td></tr>
+              ))}
             </tbody>
           </table>
           {b.withReservations && (
@@ -148,6 +170,9 @@ export function EcranRapport(props: { id: string; navigation: Navigation }) {
                   <li key={i}>
                     {r.pointId && <>{t(libelleChoixPoint[r.pointId])} — </>}
                     {t(libelleReserve[r.kind])}
+                    {r.kind === 'nonconforming' && r.pointId
+                      && rapport.pointsCorriges.includes(r.pointId)
+                      && <> — {t(MENTION_POINT_CORRIGE)}</>}
                     {r.text && <> : {r.text}</>}
                   </li>
                 ))}

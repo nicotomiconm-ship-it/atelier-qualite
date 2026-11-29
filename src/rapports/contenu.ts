@@ -1,6 +1,8 @@
 // Contenu d'un rapport de tableau, commun au PDF, au CSV et à Excel.
 // Les libellés restent en français ; la traduction se fait à l'affichage.
 import { bilanActuel, resumeBilan, statutVerification, type ResumeBilan } from '../bilan/bilan';
+import { defautsDuPointResolus } from '../bilan/conformite';
+import { blocsQualite, type BlocsQualite } from '../bilan/lignes-qualite';
 import { pointsAtelier, type IdPoint } from '../controle/programme';
 import { libelleStatut, type StatutDossier } from '../controle/progression';
 import { dernierResultat, libelleResultat } from '../controle/resultats';
@@ -65,6 +67,10 @@ export interface RapportTableau {
   /** Bilan enregistré, ou à défaut l'état actuel. */
   bilan: ResumeBilan;
   bilanTermine: boolean;
+  /** Qualité à l'arrivée (note au premier contrôle) et remise en conformité. */
+  qualite: BlocsQualite;
+  /** Points « Non conformes » dont tous les défauts sont corrigés et validés. */
+  pointsCorriges: IdPoint[];
 }
 
 function lignesControles(dossier: Dossier): LigneControle[] {
@@ -131,6 +137,10 @@ export function construireRapport(dossier: Dossier, genereLe: string): RapportTa
     totaux: totauxDefauts(fichesActuelles(dossier.defauts).map(f => f.fiche)),
     bilan: actuel?.resume ?? resumeBilan(donnees, dossier.verificateur, genereLe, ''),
     bilanTermine: Boolean(actuel),
+    qualite: blocsQualite(dossier.defauts, dossier.bilans),
+    pointsCorriges: pointsAtelier
+      .map(point => point.id)
+      .filter(id => defautsDuPointResolus(dossier.defauts, id)),
   };
 }
 
