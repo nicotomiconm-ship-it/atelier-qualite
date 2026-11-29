@@ -29,6 +29,19 @@ const manifeste = {
       purpose: 'maskable',
     },
   ],
+  // Fait apparaître l'application dans « Partager » d'Android (application
+  // installée) pour recevoir une sauvegarde. Voir public/partage-cible.js.
+  share_target: {
+    action: 'recevoir-sauvegarde',
+    method: 'POST' as const,
+    enctype: 'multipart/form-data',
+    params: {
+      files: [{
+        name: 'sauvegarde',
+        accept: ['application/octet-stream', '.aqsauvegarde'],
+      }],
+    },
+  },
 };
 
 export default defineConfig({
@@ -46,6 +59,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ttf,webmanifest}'],
         navigateFallback: 'index.html',
+        // Réception d'une sauvegarde partagée (doit passer avant le reste).
+        importScripts: ['partage-cible.js'],
         // Aucune requête vers un autre site : l'application n'en fait pas.
         runtimeCaching: [],
       },

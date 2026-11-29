@@ -50,6 +50,24 @@ Deux façons d'avoir le parcours complet sur le téléphone :
   (ex. `http://192.168.1.20:4173`), choisir « Enabled », relancer Chrome. Cela abaisse la
   sécurité **uniquement pour cette adresse** ; remettre « Disabled » après l'essai.
 
+## Recevoir une sauvegarde par « Partager » (Android)
+
+Il faut que l'application soit **installée** sur le téléphone (icône sur l'écran d'accueil).
+
+1. Dans WhatsApp, Gmail, Drive ou « Fichiers », sur le fichier `.aqsauvegarde` : **Partager**.
+2. Choisir **Atelier Qualité** dans la liste.
+3. L'application s'ouvre et vérifie le fichier : « Fichier reçu par partage », puis les
+   choix habituels (« Ajouter les tableaux absents », ou « Restaurer »). Rien n'est importé
+   sans votre appui.
+
+Si « Atelier Qualité » n'apparaît pas dans la liste : Android met à jour l'application
+installée en arrière-plan, parfois en un jour. Pour aller plus vite, désinstaller l'icône
+(**après avoir exporté une sauvegarde**, car la désinstallation peut effacer les données),
+puis réinstaller depuis Chrome et réimporter la sauvegarde.
+
+Le fichier ne passe par aucun serveur : il va directement de l'application d'envoi à
+Atelier Qualité, dans le téléphone.
+
 ## Ce qu'on peut essayer (étape 4)
 
 - Tuile « Bilan » d'un tableau → « Rapport : PDF, CSV, Excel ».

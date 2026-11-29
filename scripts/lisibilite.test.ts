@@ -6,8 +6,8 @@ import { expect, it } from 'vitest';
 
 const RACINE = join(import.meta.dirname, '..');
 const LONGUEUR_MAX = 100;
-const extensions = new Set(['.ts', '.tsx', '.mjs', '.css', '.html']);
-const dossiers = ['src', 'scripts'];
+const extensions = new Set(['.ts', '.tsx', '.js', '.mjs', '.css', '.html']);
+const dossiers = ['src', 'scripts', 'public'];
 const fichiersRacine = ['vite.config.ts', 'index.html'];
 
 function lister(dossier: string): string[] {

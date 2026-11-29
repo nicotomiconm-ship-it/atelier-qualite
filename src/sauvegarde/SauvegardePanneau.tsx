@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useLangue } from '../langue/LangueContexte';
 import type { EtatPersistance } from '../stockage/persistance';
 import { useStockage } from '../stockage/StockageContexte';
@@ -6,6 +6,7 @@ import type { ContenuComplet } from '../stockage/types';
 import { lireTexte, partager, peutPartager, telecharger } from './fichiers';
 import { ErreurSauvegarde, type CodeErreurSauvegarde } from './format';
 import { fusionnerSauvegarde, planifierFusion } from './fusion';
+import { adresseFichierRecu, recupererFichierRecu } from './reception';
 import {
   analyserSauvegarde,
   confirmerExport,
@@ -55,6 +56,22 @@ export function SauvegardePanneau(props: {
   const [enAttente, setEnAttente] = useState<ImportEnAttente>();
   const [pret, setPret] = useState<ExportPret>();
   const champFichier = useRef<HTMLInputElement>(null);
+  const panneau = useRef<HTMLElement>(null);
+  const [recu, setRecu] = useState<string>();
+
+  // Sauvegarde reçue par « Partager » sur Android : analysée comme un import.
+  useEffect(() => {
+    const adresse = adresseFichierRecu(location.origin, import.meta.env.BASE_URL);
+    recupererFichierRecu(adresse)
+      .then(fichier => {
+        if (!fichier) return;
+        setRecu(fichier.name);
+        panneau.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return analyserFichier(fichier);
+      })
+      .catch(() => undefined);
+    // Une seule fois, à l'ouverture de l'écran.
+  }, []);
 
   const dateLocale = langue === 'ro' ? 'ro-RO' : 'fr-FR';
   const derniere = props.derniereSauvegarde
@@ -112,7 +129,11 @@ export function SauvegardePanneau(props: {
   async function analyser(evenement: ChangeEvent<HTMLInputElement>) {
     const fichier = evenement.target.files?.[0];
     evenement.target.value = '';
-    if (!fichier) return;
+    setRecu(undefined);
+    if (fichier) await analyserFichier(fichier);
+  }
+
+  async function analyserFichier(fichier: File) {
     setOccupe(true);
     setMessage(undefined);
     try {
@@ -175,7 +196,7 @@ export function SauvegardePanneau(props: {
   }
 
   return (
-    <section className="carte" aria-labelledby="titre-sauvegarde">
+    <section ref={panneau} className="carte" aria-labelledby="titre-sauvegarde">
       <h2 id="titre-sauvegarde">{t('Sauvegarde')}</h2>
       <p className="aide">
         {t('Les données restent sur cet appareil. Exportez une sauvegarde régulièrement.')}
@@ -192,6 +213,11 @@ export function SauvegardePanneau(props: {
 
       {enAttente ? (
         <div className="confirmation" role="alertdialog" aria-labelledby="question-import">
+          {recu && (
+            <p>
+              {t('Fichier reçu par partage :')} <strong className="nom-fichier">{recu}</strong>
+            </p>
+          )}
           <p>
             {t('Fichier vérifié : {dossiers} tableau(x), {photos} photo(s).', {
               dossiers: enAttente.dossiers,
