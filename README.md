@@ -17,7 +17,7 @@ sauvegarde par fichier vérifié (SHA-256).
 | `controle/` | Règles du parcours : points, résultats, avancement, badges, statuts. |
 | `dossiers/` | Le tableau : création, enregistrement, appréciation visuelle. |
 | `defauts/` | Fiches de défaut : catalogue, comptage, constat, correction, validation. |
-| `notation/` | Note sur 100 (portée à l'identique) ; note du tableau au premier contrôle. |
+| `notation/` | Note sur 100 (portée à l'identique, non affichée) ; profil de gravité au premier contrôle. |
 | `bilan/` | Bilan de fin de vérification, réserves, reprise. |
 | `photos/` | Prise, compression (2 400 px, 500 Kio) et affichage des photos. |
 | `rapports/` | Rapport imprimable (PDF), CSV et Excel d'un tableau. |

@@ -1,19 +1,27 @@
-// Lignes des blocs « Qualité à l'arrivée » et « Remise en conformité »,
-// communes au bilan, au rapport imprimable et à la feuille Synthèse d'Excel.
+// Contenu des blocs « À l'arrivée (premier contrôle) » et « Remise en conformité »,
+// commun au bilan, au rapport imprimable et à la feuille Synthèse d'Excel.
+// Aucune note n'est affichée (D2) : un profil de gravité à la place.
 // Les libellés restent en français ; la traduction se fait à l'affichage.
 import type { EvenementBilan } from './bilan';
 import type { EvenementDefaut } from '../defauts/journal';
+import type { Gravite } from '../notation/notation';
 import { premierControle, type PremierControle } from '../notation/premier-controle';
 import { decomposerDelai, remiseEnConformite, type RemiseEnConformite } from './conformite';
 
 export type Ligne = [libelle: string, valeur: string | number];
+export type LigneTableauProfil = [libelle: string, defauts: number, erreurs: number];
 type Traduire = (texte: string, valeurs?: Record<string, string | number>) => string;
 
-export const TITRE_QUALITE = 'Qualité à l’arrivée';
+export const TITRE_ARRIVEE = 'À l’arrivée (premier contrôle)';
 export const TITRE_CONFORMITE = 'Remise en conformité';
-export const AIDE_QUALITE =
-  'Note du tableau : seuls les défauts du premier contrôle comptent, jusqu’au premier '
-  + '« Terminer la vérification ».';
+export const MENTION_PROVISOIRE = 'Provisoire, avant la fin de la vérification';
+export const AIDE_ARRIVEE =
+  'Seuls les défauts constatés jusqu’au premier « Terminer la vérification » comptent ici.';
+/** En-têtes des colonnes du profil. */
+export const COLONNES_PROFIL = ['Gravité', 'Défauts', 'Erreurs comptées'] as const;
+
+/** Du plus grave au moins grave ; les quatre lignes sont toujours montrées. */
+export const ORDRE_GRAVITES: readonly Gravite[] = ['Critique', 'Majeur', 'Modéré', 'Mineur'];
 
 export interface BlocsQualite {
   premier: PremierControle;
@@ -27,26 +35,22 @@ export function blocsQualite(
   return { premier: premierControle(defauts, bilans), conformite: remiseEnConformite(defauts) };
 }
 
-/** « Note provisoire » avant le premier bilan, « Note du tableau » ensuite. */
-export function libelleNote(premier: PremierControle): string {
-  return premier.etat === 'provisoire' ? 'Note provisoire' : 'Note du tableau';
+/** Une ligne par gravité, puis le total. */
+export function lignesProfil(premier: PremierControle): LigneTableauProfil[] {
+  const lignes: LigneTableauProfil[] = ORDRE_GRAVITES.map(gravite => [
+    gravite,
+    premier.profil[gravite].defauts,
+    premier.profil[gravite].erreurs,
+  ]);
+  lignes.push(['Total', premier.defauts, premier.erreurs]);
+  return lignes;
 }
 
-export function texteNote(premier: PremierControle): string {
-  return premier.note + '/100';
-}
-
-/** Pénalité écrite avec un signe moins : « −9 », ou « 0 ». */
-export function textePenalite(premier: PremierControle): string {
-  return premier.penalite ? '−' + premier.penalite : '0';
-}
-
-export function lignesQualite(premier: PremierControle): Ligne[] {
+/** Sous le profil : éléments, bloquants, et défauts trouvés après s'il y en a. */
+export function lignesArrivee(premier: PremierControle): Ligne[] {
   const lignes: Ligne[] = [
-    ['Défauts', premier.defauts],
-    ['Erreurs comptées', premier.erreurs],
     ['Éléments concernés', premier.elements],
-    ['Pénalité', textePenalite(premier)],
+    ['Défauts bloquants', premier.bloquants],
   ];
   if (premier.trouvesApres > 0) {
     lignes.push(['Trouvés après le premier contrôle', premier.trouvesApres]);

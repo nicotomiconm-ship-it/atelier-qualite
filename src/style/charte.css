@@ -864,24 +864,53 @@ progress::-moz-progress-bar {
   margin: 4px 0 6px;
 }
 
-.note-tableau {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+.mention-provisoire {
+  justify-self: start;
   margin: 0;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--sauge);
-}
-
-.bloc-qualite[data-etat='provisoire'] .note-tableau {
+  padding: 3px 10px;
+  border-radius: 999px;
   background: var(--safran-clair);
+  font-size: 14px;
+  font-weight: 700;
 }
 
-.note-valeur {
-  font-size: 26px;
-  white-space: nowrap;
+.profil-gravite {
+  width: 100%;
+  margin: 4px 0;
+  border-collapse: collapse;
+}
+
+.profil-gravite th,
+.profil-gravite td {
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--sauge);
+  text-align: right;
+}
+
+.profil-gravite th:first-child {
+  text-align: left;
+}
+
+.profil-gravite thead th {
+  color: var(--gris);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.profil-gravite tbody td {
+  font-weight: 700;
+}
+
+.profil-gravite tr[data-vide='true'] td {
+  color: var(--gris);
+  font-weight: 400;
+}
+
+.profil-gravite tr[data-gravite='Total'] th,
+.profil-gravite tr[data-gravite='Total'] td {
+  border-bottom: 0;
+  border-top: 2px solid var(--encre);
+  font-weight: 700;
 }
 
 .reserves ul {
@@ -1050,9 +1079,20 @@ progress::-moz-progress-bar {
   font-weight: 700;
 }
 
-.rapport-chiffres td.rapport-note {
-  font-size: 1.3em;
+.rapport-profil th,
+.rapport-profil td {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.rapport-profil tbody th,
+.rapport-profil td {
   white-space: nowrap;
+}
+
+.rapport-profil td,
+.rapport-profil thead th:not(:first-child) {
+  text-align: right;
 }
 
 .rapport-defaut {

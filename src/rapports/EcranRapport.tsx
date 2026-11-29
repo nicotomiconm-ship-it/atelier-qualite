@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Navigation } from '../application/navigation';
+import { TableauProfil } from '../bilan/BlocsQualite';
 import {
-  AIDE_QUALITE,
-  libelleNote,
+  AIDE_ARRIVEE,
+  lignesArrivee,
   lignesConformite,
-  lignesQualite,
-  texteNote,
+  MENTION_PROVISOIRE,
+  TITRE_ARRIVEE,
   TITRE_CONFORMITE,
-  TITRE_QUALITE,
 } from '../bilan/lignes-qualite';
 import { MENTION_POINT_CORRIGE, PORTEE_BILAN } from '../bilan/SectionBilan';
 import { libelleChoixPoint } from '../controle/programme';
@@ -141,19 +141,17 @@ export function EcranRapport(props: { id: string; navigation: Navigation }) {
           {rapport.bilanTermine && (
             <p>{t('Date de fin')} : <strong>{date(b.endedAt)}</strong></p>
           )}
-          <h3>{t(TITRE_QUALITE)}</h3>
+          <h3>{t(TITRE_ARRIVEE)}</h3>
+          {premier.etat === 'provisoire' && <p>{t(MENTION_PROVISOIRE)}</p>}
+          <TableauProfil blocs={rapport.qualite} className="rapport-table rapport-profil" />
           <table className="rapport-chiffres">
             <tbody>
-              <tr>
-                <th>{t(libelleNote(premier))}</th>
-                <td className="rapport-note">{texteNote(premier)}</td>
-              </tr>
-              {lignesQualite(premier).map(([libelle, valeur]) => (
+              {lignesArrivee(premier).map(([libelle, valeur]) => (
                 <tr key={libelle}><th>{t(libelle)}</th><td>{valeur}</td></tr>
               ))}
             </tbody>
           </table>
-          <p className="aide">{t(AIDE_QUALITE)}</p>
+          <p className="aide">{t(AIDE_ARRIVEE)}</p>
           <h3>{t(TITRE_CONFORMITE)}</h3>
           <table className="rapport-chiffres">
             <tbody>

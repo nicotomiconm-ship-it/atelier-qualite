@@ -1,37 +1,48 @@
-// Note « au premier contrôle » d'un tableau (décisions D1 à D5, plan 4.1).
-// Seuls les défauts constatés jusqu'au premier bilan « Terminer la vérification »
-// comptent, dans l'état où ils étaient à ce moment-là. Tout se recalcule depuis
-// les journaux : aucune donnée nouvelle n'est enregistrée.
-// La note elle-même vient de calculerNote, qui ne change pas (D5).
+// Profil de gravité « au premier contrôle » d'un tableau (décisions D1 à D5,
+// plan 4.1). Seuls les défauts constatés jusqu'au premier bilan « Terminer la
+// vérification » comptent, dans l'état où ils étaient à ce moment-là.
+// Tout se recalcule depuis les journaux : aucune donnée nouvelle n'est enregistrée.
+// Aucune note n'est calculée ici (D2) ; calculerNote reste à part, non affichée (D3).
 import type { EvenementBilan } from '../bilan/bilan';
 import { fichesActuelles, type EvenementDefaut } from '../defauts/journal';
-import { calculerNote, type Gravite } from './notation';
+import { niveauxGravite, type Gravite } from './notation';
 
 export type EtatPremierControle = 'provisoire' | 'fige';
+
+/** Pour une gravité : nombre de défauts et total de leurs erreurs comptées. */
+export interface LigneProfil {
+  defauts: number;
+  erreurs: number;
+}
+
+export type ProfilGravite = Record<Gravite, LigneProfil>;
 
 export interface PremierControle {
   /** « provisoire » tant qu'aucun bilan de fin n'existe, puis « fige ». */
   etat: EtatPremierControle;
   /** Date du premier bilan de fin, s'il existe. */
   finLe?: string;
-  /** Note du tableau sur 100. */
-  note: number;
-  /** Points retirés : somme des poids de gravité. */
-  penalite: number;
-  /** Nombre de défauts (fiches) du premier contrôle. */
+  profil: ProfilGravite;
+  /** Nombre total de défauts du premier contrôle. */
   defauts: number;
-  /** Nombre de défauts par gravité. */
-  parGravite: Record<Gravite, number>;
-  /** Total des erreurs comptées (n'entre pas dans la note, D4). */
+  /** Total des erreurs comptées. */
   erreurs: number;
-  /** Total des éléments concernés (n'entre pas dans la note, D4). */
+  /** Total des éléments concernés. */
   elements: number;
-  /** Défauts constatés après le premier bilan : affichés, jamais notés. */
+  /** Nombre de défauts bloquants. */
+  bloquants: number;
+  /** Défauts constatés après le premier bilan : affichés à part, hors profil. */
   trouvesApres: number;
 }
 
 function date(evenement: { le: string }): number {
   return Date.parse(evenement.le);
+}
+
+/** Même règle que calculerNote : gravité absente ou inconnue → « Majeur ». */
+export function graviteRetenue(valeur: unknown): Gravite {
+  const connue = (niveauxGravite as readonly unknown[]).includes(valeur);
+  return connue ? (valeur as Gravite) : 'Majeur';
 }
 
 /** Le premier bilan « fin » : le plus ancien, quel que soit l'ordre du journal. */
@@ -75,27 +86,38 @@ function constatsApres(journal: readonly EvenementDefaut[], instant: number): nu
   return constats.filter(constat => constat > instant).length;
 }
 
-function resumer(
-  fiches: readonly EvenementDefaut[],
-): Omit<PremierControle, 'etat' | 'finLe' | 'trouvesApres'> {
-  const note = calculerNote(fiches.map(evenement => evenement.fiche));
-  let erreurs = 0;
-  let elements = 0;
-  for (const { fiche } of fiches) {
-    erreurs += fiche.counting.countedErrors;
-    elements += fiche.counting.affectedQuantity;
-  }
+export function profilVide(): ProfilGravite {
   return {
-    note: note.score,
-    penalite: note.penalty,
-    defauts: note.count,
-    parGravite: note.counts,
-    erreurs,
-    elements,
+    Mineur: { defauts: 0, erreurs: 0 },
+    Modéré: { defauts: 0, erreurs: 0 },
+    Majeur: { defauts: 0, erreurs: 0 },
+    Critique: { defauts: 0, erreurs: 0 },
   };
 }
 
-/** Ce que la note du tableau doit montrer, avant ou après le premier bilan. */
+type Resume = Pick<PremierControle, 'profil' | 'defauts' | 'erreurs' | 'elements' | 'bloquants'>;
+
+function resumer(fiches: readonly EvenementDefaut[]): Resume {
+  const resume: Resume = {
+    profil: profilVide(),
+    defauts: 0,
+    erreurs: 0,
+    elements: 0,
+    bloquants: 0,
+  };
+  for (const { fiche } of fiches) {
+    const ligne = resume.profil[graviteRetenue(fiche.severity)];
+    ligne.defauts++;
+    ligne.erreurs += fiche.counting.countedErrors;
+    resume.defauts++;
+    resume.erreurs += fiche.counting.countedErrors;
+    resume.elements += fiche.counting.affectedQuantity;
+    if (fiche.blocking) resume.bloquants++;
+  }
+  return resume;
+}
+
+/** Ce que l'écran doit montrer « à l'arrivée », avant ou après le premier bilan. */
 export function premierControle(
   defauts: readonly EvenementDefaut[],
   bilans: readonly EvenementBilan[],

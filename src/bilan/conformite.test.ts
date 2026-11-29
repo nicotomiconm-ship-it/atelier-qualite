@@ -14,7 +14,7 @@ import {
   delaiCorrection,
   remiseEnConformite,
 } from './conformite';
-import { lignesQualite, texteDelai, textePenalite } from './lignes-qualite';
+import { lignesArrivee, lignesProfil, texteDelai } from './lignes-qualite';
 import { premierControle } from '../notation/premier-controle';
 
 const tableau: InfoTableau = { realisation: 'complet', realisePar: 'TB-01' };
@@ -107,19 +107,27 @@ describe('point non conforme corrigé', () => {
   });
 });
 
-describe('lignes du bloc Qualité à l’arrivée', () => {
-  it('montre la pénalité signée et les défauts trouvés après seulement s’il y en a', () => {
+describe('lignes du bloc À l’arrivée', () => {
+  it('montre toujours les quatre gravités, du plus grave au moins grave, puis le total', () => {
     const journal = constat(constat([], 'd1', 0), 'd2', 1, { severity: 'Mineur' });
     const premier = premierControle(journal, []);
-    expect(textePenalite(premier)).toBe('−9');
-    expect(lignesQualite(premier)).toEqual([
-      ['Défauts', 2],
-      ['Erreurs comptées', 2],
-      ['Éléments concernés', 2],
-      ['Pénalité', '−9'],
+    expect(lignesProfil(premier)).toEqual([
+      ['Critique', 0, 0],
+      ['Majeur', 1, 1],
+      ['Modéré', 0, 0],
+      ['Mineur', 1, 1],
+      ['Total', 2, 2],
     ]);
-    const apres = lignesQualite({ ...premier, trouvesApres: 1 });
+    expect(lignesProfil(premierControle([], []))).toHaveLength(5);
+  });
+
+  it('ajoute les défauts trouvés après seulement s’il y en a', () => {
+    const premier = premierControle(constat([], 'd1', 0, { blocking: true }), []);
+    expect(lignesArrivee(premier)).toEqual([
+      ['Éléments concernés', 1],
+      ['Défauts bloquants', 1],
+    ]);
+    const apres = lignesArrivee({ ...premier, trouvesApres: 1 });
     expect(apres.at(-1)).toEqual(['Trouvés après le premier contrôle', 1]);
-    expect(textePenalite(premierControle([], []))).toBe('0');
   });
 });

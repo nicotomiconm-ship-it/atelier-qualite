@@ -70,18 +70,23 @@ describe('contenu du rapport', () => {
     expect(nomFichierRapport(rapport, '.xlsx')).toBe('rapport_ES26-001A_2026-11-29.xlsx');
   });
 
-  it('donne la note provisoire, les erreurs, les éléments et la remise en conformité', () => {
+  it('donne le profil provisoire, les éléments, les bloquants et la remise en conformité', () => {
     const rapport = construireRapport(dossierFictif(), '2026-11-29T10:00:00.000Z');
-    // Critique (20) + Mineur (1) : 100 − 21 = 79, avant tout bilan.
     expect(rapport.qualite.premier).toMatchObject({
       etat: 'provisoire',
-      note: 79,
-      penalite: 21,
+      profil: {
+        Critique: { defauts: 1, erreurs: 1 },
+        Majeur: { defauts: 0, erreurs: 0 },
+        Modéré: { defauts: 0, erreurs: 0 },
+        Mineur: { defauts: 1, erreurs: 1 },
+      },
       defauts: 2,
       erreurs: 2,
       elements: 2,
+      bloquants: 1,
       trouvesApres: 0,
     });
+    expect(Object.keys(rapport.qualite.premier)).not.toContain('note');
     expect(rapport.qualite.conformite).toMatchObject({
       resolus: 1,
       ouverts: 1,
@@ -91,7 +96,7 @@ describe('contenu du rapport', () => {
     expect(rapport.pointsCorriges).toEqual([]);
   });
 
-  it('fige la note au premier bilan et compte les défauts trouvés après', () => {
+  it('fige le profil au premier bilan et compte les défauts trouvés après', () => {
     const dossier = dossierFictif();
     const fin = {
       id: 'b1', session: 'b1', version: 1, type: 'fin' as const,
@@ -104,10 +109,10 @@ describe('contenu du rapport', () => {
     const rapport = construireRapport({ ...dossier, defauts, bilans: [fin] }, LE);
     expect(rapport.qualite.premier).toMatchObject({
       etat: 'fige',
-      note: 79,
       defauts: 2,
       trouvesApres: 1,
     });
+    expect(rapport.qualite.premier.profil.Majeur).toEqual({ defauts: 0, erreurs: 0 });
     expect(rapport.qualite.conformite.ouverts).toBe(2);
   });
 });
@@ -156,9 +161,12 @@ describe('Excel', () => {
     expect(classeur).toContain('name="Synthèse"');
     expect(classeur).toContain('name="Défauts"');
     const synthese = strFromU8(fichiers['xl/worksheets/sheet1.xml']!);
-    expect(synthese).toContain('Qualité à l’arrivée');
-    expect(synthese).toContain('Note provisoire</t></is></c><c r="B9"><v>79</v>');
+    expect(synthese).toContain('À l’arrivée (premier contrôle)');
+    expect(synthese).toContain('Provisoire, avant la fin de la vérification');
+    // Ligne 10 : Critique, 1 défaut, 1 erreur comptée.
+    expect(synthese).toContain('Critique</t></is></c><c r="B10"><v>1</v></c><c r="C10"><v>1</v>');
     expect(synthese).toContain('Délai moyen de correction');
+    expect(synthese).not.toContain('Note');
     expect(synthese).not.toContain('Fiches de non-conformité');
     const defauts = strFromU8(fichiers['xl/worksheets/sheet3.xml']!);
     expect(defauts).toContain('=SOMME(A1) ; texte &quot;piégé&quot;');

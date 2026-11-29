@@ -1,4 +1,4 @@
-// Tests de la note « au premier contrôle » (plan, étape 4.1). Données fictives.
+// Tests du profil de gravité « au premier contrôle » (plan, étape 4.1). Données fictives.
 import { describe, expect, it } from 'vitest';
 import type { EvenementBilan } from '../bilan/bilan';
 import {
@@ -9,7 +9,7 @@ import {
   type EvenementDefaut,
   type InfoTableau,
 } from '../defauts/journal';
-import { premierControle, premiereFin } from './premier-controle';
+import { premierControle, premiereFin, profilVide } from './premier-controle';
 
 const tableau: InfoTableau = { realisation: 'complet', realisePar: 'TB-01' };
 
@@ -21,10 +21,11 @@ function ctx() {
   return { id: 'e' + minute, le, auteur: 'VF-01' };
 }
 
-function constat(journal: EvenementDefaut[], id: string, severity: string) {
+function constat(journal: EvenementDefaut[], id: string, severity: string, extra = {}) {
   return constaterDefaut(journal, id, {
     description: 'Défaut fictif ' + id,
     severity,
+    ...extra,
   }, tableau, ctx());
 }
 
@@ -58,30 +59,38 @@ function majeurEtMineur(): EvenementDefaut[] {
   return constat(journal, 'd2', 'Mineur');
 }
 
-describe('note au premier contrôle', () => {
-  it('aucun défaut : 100, provisoire sans bilan, figée après', () => {
-    expect(premierControle([], [])).toMatchObject({
+const PROFIL_SCENARIO = {
+  ...profilVide(),
+  Majeur: { defauts: 1, erreurs: 10 },
+  Mineur: { defauts: 1, erreurs: 1 },
+};
+
+describe('profil au premier contrôle', () => {
+  it('aucun défaut : profil à zéro, provisoire sans bilan, figé après', () => {
+    expect(premierControle([], [])).toEqual({
       etat: 'provisoire',
-      note: 100,
-      penalite: 0,
+      profil: profilVide(),
       defauts: 0,
+      erreurs: 0,
+      elements: 0,
+      bloquants: 0,
       trouvesApres: 0,
     });
     const fin = bilan('fin');
-    expect(premierControle([], [fin])).toMatchObject({ etat: 'fige', note: 100, finLe: fin.le });
+    expect(premierControle([], [fin])).toMatchObject({ etat: 'fige', finLe: fin.le });
   });
 
-  it('un Majeur et un Mineur : 91, pénalité 9, erreurs et éléments comptés', () => {
-    const attendu = { note: 91, penalite: 9, defauts: 2, erreurs: 11, elements: 11 };
+  it('un Majeur de 10 erreurs et un Mineur : profil, totaux et éléments', () => {
+    const attendu = { profil: PROFIL_SCENARIO, defauts: 2, erreurs: 11, elements: 11 };
     const journal = majeurEtMineur();
     expect(premierControle(journal, [])).toMatchObject({ etat: 'provisoire', ...attendu });
     expect(premierControle(journal, [bilan('fin')])).toMatchObject({ etat: 'fige', ...attendu });
-    expect(premierControle(journal, []).parGravite).toEqual({
-      Mineur: 1,
-      Modéré: 0,
-      Majeur: 1,
-      Critique: 0,
-    });
+  });
+
+  it('ne calcule aucune note', () => {
+    const resultat = premierControle(majeurEtMineur(), []);
+    expect(Object.keys(resultat)).not.toContain('note');
+    expect(Object.keys(resultat)).not.toContain('penalite');
   });
 
   it('un défaut corrigé et validé après le bilan compte toujours', () => {
@@ -90,25 +99,30 @@ describe('note au premier contrôle', () => {
     const avant = premierControle(journal, bilans);
     const apres = premierControle(corrigerEtValider(journal, 'd1'), bilans);
     expect(apres).toEqual(avant);
-    expect(apres.note).toBe(91);
+    expect(apres.profil.Majeur).toEqual({ defauts: 1, erreurs: 10 });
   });
 
-  it('un défaut constaté après une reprise ne change pas la note', () => {
+  it('un défaut constaté après une reprise ne change pas le profil', () => {
     const journal = majeurEtMineur();
     const bilans = [bilan('fin'), bilan('reprise')];
     const suite = constat(journal, 'd3', 'Critique');
     expect(premierControle(suite, bilans)).toMatchObject({
-      note: 91,
+      profil: PROFIL_SCENARIO,
       defauts: 2,
+      bloquants: 0,
       trouvesApres: 1,
     });
   });
 
-  it('un comptage rectifié après le bilan ne change pas l’instantané', () => {
+  it('un comptage rectifié après le bilan ne change pas le profil', () => {
     const journal = majeurEtMineur();
     const bilans = [bilan('fin')];
     const suite = compter(journal, 'd2', 4);
-    expect(premierControle(suite, bilans)).toMatchObject({ erreurs: 11, elements: 11 });
+    expect(premierControle(suite, bilans)).toMatchObject({
+      profil: PROFIL_SCENARIO,
+      erreurs: 11,
+      elements: 11,
+    });
     // Sans bilan, le comptage actuel est pris en compte.
     expect(premierControle(suite, [])).toMatchObject({ erreurs: 14, elements: 14 });
   });
@@ -120,7 +134,7 @@ describe('note au premier contrôle', () => {
     const suite = constat(journal, 'd3', 'Modéré');
     const second = bilan('fin');
     const resultat = premierControle(suite, [premier, reprise, second]);
-    expect(resultat).toMatchObject({ finLe: premier.le, note: 91, trouvesApres: 1 });
+    expect(resultat).toMatchObject({ finLe: premier.le, profil: PROFIL_SCENARIO, trouvesApres: 1 });
     // Même si le journal n'est pas dans l'ordre des dates.
     expect(premiereFin([second, reprise, premier])).toBe(premier);
   });
@@ -132,8 +146,15 @@ describe('note au premier contrôle', () => {
     const absente = [{ ...journal[0]!, fiche: { ...fiche, severity: undefined } }];
     for (const cas of [inconnue, absente]) {
       const resultat = premierControle(cas as unknown as EvenementDefaut[], []);
-      expect(resultat).toMatchObject({ note: 92, penalite: 8 });
-      expect(resultat.parGravite.Majeur).toBe(1);
+      expect(resultat.profil.Majeur).toEqual({ defauts: 1, erreurs: 1 });
+      expect(resultat.profil.Mineur).toEqual({ defauts: 0, erreurs: 0 });
     }
+  });
+
+  it('compte les défauts bloquants (un Critique est toujours bloquant)', () => {
+    let journal = constat([], 'd1', 'Modéré', { blocking: true });
+    journal = constat(journal, 'd2', 'Critique');
+    journal = constat(journal, 'd3', 'Mineur');
+    expect(premierControle(journal, [])).toMatchObject({ defauts: 3, bloquants: 2 });
   });
 });

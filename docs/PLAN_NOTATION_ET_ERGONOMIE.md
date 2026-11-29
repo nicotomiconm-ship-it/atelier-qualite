@@ -1,4 +1,4 @@
-# Plan : note « au premier contrôle », vocabulaire, gravité (étapes 4.1 à 4.4)
+# Plan : profil de gravité au premier contrôle, vocabulaire, aide à la gravité (étapes 4.1 à 4.4)
 
 Ce plan prolonge l'étape 4 de `CLAUDE.md`. Il applique les décisions prises le 29 novembre 2026
 après l'audit de la notation. **Une seule étape à la fois : commit git à la fin de chacune,
@@ -9,20 +9,21 @@ dire comment l'essayer sur le téléphone et sur le PC (voir `docs/ESSAYER.md`).
 
 | N° | Décision |
 |---|---|
-| D1 | Seuls les défauts du **premier contrôle** comptent dans la note. Premier contrôle = jusqu'au premier bilan « Terminer la vérification ». |
-| D2 | Le **nombre d'erreurs** (et d'éléments) est affiché **à côté de la note**. |
-| D3 | La note affichée est la **note du tableau**, pas une note de salarié. La note d'un salarié reste non affichée (elle attend la partie responsable). Cela remplace la décision « note non affichée » (P1) : à mettre à jour dans `docs/REGLES_METIER.md`. |
-| D4 | Le **comptage n'entre pas dans la note** (comme dans l'ancienne version). |
-| D5 | **Aucun poids, aucune formule, aucun seuil ne change.** Mineur 1, Modéré 3, Majeur 8, Critique 20 ; note = max(0, 100 − somme). |
+| D1 | Seuls les défauts du **premier contrôle** comptent dans ce qui est affiché « à l'arrivée ». Premier contrôle = jusqu'au premier bilan « Terminer la vérification ». |
+| D2 | **Aucune note sur 100 n'est affichée** (ni pour le tableau, ni pour un salarié). On affiche à la place un **profil de gravité** : pour chaque gravité, le nombre de défauts et le nombre d'erreurs comptées, plus le total des éléments concernés. |
+| D3 | La fonction de note (`calculerNote`, `noteSalarie`) **reste dans le code, testée mais non affichée**. Ne pas la supprimer : elle garde la porte ouverte pour la partie responsable. Cela remplace la décision « note calculée, non montrée à l'assistant » (P1) par « note non affichée » : à mettre à jour dans `docs/REGLES_METIER.md`. |
+| D4 | Le comptage (erreurs, éléments) **ne sert à calculer aucune note**. Il s'affiche à côté de chaque gravité. |
+| D5 | **Aucun poids, aucune formule, aucun seuil ne change** dans `notation.ts`. |
 
-À décider **plus tard, pas dans ce plan** : une pénalité qui tient compte du nombre d'erreurs ou
-de la taille du tableau. Ne pas le construire.
+À décider **plus tard, pas dans ce plan** (ne pas le construire) :
+- une règle d'affichage « pas livrable » si un défaut Critique ou bloquant est encore ouvert ;
+- un indicateur unique comparable entre tableaux (selon la taille), si mon responsable le demande.
 
 ## Garde-fous de ce plan
 
 - `src/notation/notation.ts` et `src/notation/notation.test.ts` **ne changent pas** (vérifier
-  avec `git diff` : aucune ligne modifiée). Le nouveau code appelle `calculerNote`.
-- **Aucun changement du format des données** : l'instantané se recalcule depuis le journal, qui
+  avec `git diff` : aucune ligne modifiée).
+- **Aucun changement du format des données** : le profil se recalcule depuis le journal, qui
   est complet et daté. Pas de migration, pas de nouvelle version de `docs/FORMAT_SAUVEGARDE.md`.
 - Aucune nouvelle dépendance. Code lisible, aucune ligne de plus de 100 caractères.
 - Données fictives seulement. `ancien/` reste en lecture seule.
@@ -33,9 +34,9 @@ de la taille du tableau. Ne pas le construire.
 
 ---
 
-## Étape 4.1 : calcul de l'instantané « premier contrôle » (aucun écran)
+## Étape 4.1 : calcul du profil « premier contrôle » (aucun écran)
 
-**But :** une fonction qui rend ce que la note doit montrer, avec ses tests.
+**But :** une fonction qui rend ce que l'écran doit montrer, avec ses tests.
 
 **À faire :**
 1. Nouveau fichier `src/notation/premier-controle.ts`, fonctions pures, sans écran.
@@ -46,21 +47,29 @@ de la taille du tableau. Ne pas le construire.
    - Un défaut fait partie du premier contrôle si son constat est daté au plus tard à cet
      instant. Son état pour le calcul est celui de son **dernier événement daté au plus tard à
      cet instant** (gravité, comptage).
-   - Rendre : `etat` (`provisoire` s'il n'y a pas encore de bilan `fin`, sinon `fige`), la note
-     (appel de `calculerNote`), le nombre de défauts, le total des erreurs comptées, le total des
-     éléments concernés, la pénalité, et `trouvesApres` (nombre de défauts constatés après
-     l'instant du premier bilan).
-   - Avant tout bilan : calcul sur tous les défauts actuels, `etat = provisoire`, `trouvesApres = 0`.
+   - Rendre :
+     - `etat` : `provisoire` s'il n'y a pas encore de bilan `fin`, sinon `fige` ;
+     - le **profil** : pour chacune des quatre gravités, le nombre de défauts et le total des
+       erreurs comptées ;
+     - le nombre total de défauts, le total des erreurs comptées, le total des éléments
+       concernés, et le nombre de défauts **bloquants** ;
+     - `trouvesApres` : nombre de défauts constatés après l'instant du premier bilan.
+   - Une gravité absente ou inconnue est comptée « Majeur » (même règle que `calculerNote`).
+   - Avant tout bilan : calcul sur tous les défauts actuels, `etat = provisoire`,
+     `trouvesApres = 0`.
 4. Comparer les dates comme le fait déjà `bilan.ts` (`Date.parse`).
+5. Ne calculer **aucune note** dans ce fichier.
 
 **Tests (Vitest) à écrire :**
-- Aucun défaut → 100, état `provisoire` tant qu'il n'y a pas de bilan, `fige` après.
-- Un Majeur + un Mineur → 91, pénalité 9.
-- Un défaut corrigé et validé **après** le bilan compte toujours (note inchangée).
-- Un défaut constaté après une reprise : note inchangée, `trouvesApres` = 1.
-- Comptage rectifié après le bilan : les erreurs et éléments de l'instantané ne bougent pas.
+- Aucun défaut → profil à zéro ; état `provisoire` tant qu'il n'y a pas de bilan, `fige` après.
+- Un Majeur de 10 erreurs et 10 éléments + un Mineur de 1 erreur et 1 élément → Majeur : 1 défaut
+  et 10 erreurs ; Mineur : 1 défaut et 1 erreur ; total 2 défauts, 11 erreurs, 11 éléments.
+- Un défaut corrigé et validé **après** le bilan compte toujours dans le profil.
+- Un défaut constaté après une reprise : profil inchangé, `trouvesApres` = 1.
+- Comptage rectifié après le bilan : les erreurs et éléments du profil ne bougent pas.
 - Deux bilans `fin` (reprise puis nouvelle fin) : le premier reste la référence.
-- Gravité absente ou inconnue : comptée Majeur (comme aujourd'hui).
+- Gravité absente ou inconnue : comptée Majeur.
+- Défaut bloquant : compté dans le total des bloquants.
 
 **Comment l'essayer :** pas d'écran. Montrer le résultat de `npm run verifier`.
 
@@ -68,38 +77,42 @@ de la taille du tableau. Ne pas le construire.
 
 ## Étape 4.2 : deux blocs dans le bilan et le rapport
 
-**But :** séparer « Qualité à l'arrivée » et « Remise en conformité ».
+**But :** séparer « À l'arrivée » et « Remise en conformité ».
 
 **À faire :**
-1. Dans `src/bilan/SectionBilan.tsx` : un bloc **Qualité à l'arrivée** avec la note sur 100, le
-   nombre de défauts, les **erreurs comptées**, les **éléments concernés** et la **pénalité**.
-   Si l'état est `provisoire`, l'écrire (« note provisoire »). Une ligne « trouvés après le
-   premier contrôle : N » quand N > 0.
+1. Dans `src/bilan/SectionBilan.tsx` : un bloc **À l'arrivée (premier contrôle)** avec le profil
+   de gravité, du plus grave au moins grave : Critique, Majeur, Modéré, Mineur. Une ligne par
+   gravité : nombre de défauts et nombre d'erreurs comptées. En dessous : le total des
+   **éléments concernés** et le nombre de défauts **bloquants**. Les quatre lignes s'affichent
+   toujours, même à zéro, pour que l'écran garde la même forme.
+   Si l'état est `provisoire`, l'écrire (« provisoire, avant la fin de la vérification »).
+   Une ligne « trouvés après le premier contrôle : N » quand N > 0.
 2. Un bloc **Remise en conformité** : défauts résolus, ouverts, bloquants ouverts, et le
    **délai moyen de correction**. Définition à me confirmer avant de coder : délai entre le
    constat et la validation acceptée du même défaut, moyenne sur les défauts résolus, en heures
    si moins d'un jour, sinon en jours.
 3. Même contenu dans le rapport (`src/rapports/contenu.ts`, `EcranRapport.tsx`) et dans la
    feuille « Synthèse » de l'Excel. **Ne pas changer les colonnes du CSV** sans mon accord.
+   L'écran des statistiques (par gravité, catégorie, type) ne change pas.
 4. Les « Réserves » du bilan : quand un point est « Non conforme » mais que son défaut lié est
    résolu, ajouter « défaut corrigé et validé » à la ligne. La règle (le point reste une réserve)
    ne change pas.
 5. Mettre à jour `docs/REGLES_METIER.md` : une nouvelle section 12.5 avec D1 à D5, et corriger P1
-   et P9 (la note du tableau est maintenant affichée).
+   (plus de note affichée : profil de gravité) ; P9 ne change pas (aucune note de salarié).
 
 **Tests :** les tests de `bilan`, de `rapports` et de `statistiques` existants restent verts ;
-ajouter des tests sur le contenu du rapport (note, erreurs, éléments, « provisoire »).
+ajouter des tests sur le contenu du rapport (profil, éléments, bloquants, « provisoire »).
 
 **Scénario d'essai (données fictives) :**
 1. Créer un tableau. Ajouter un défaut Majeur : 10 fils mal raccordés (10 erreurs, 10 éléments).
    Ajouter un défaut Mineur : 1 erreur, 1 élément.
-2. Avant « Terminer la vérification » : « note provisoire 91/100 · 2 défauts · 11 erreurs ·
-   11 éléments · pénalité −9 ».
-3. Terminer la vérification : la note devient définitive, mêmes chiffres.
-4. Reprendre la vérification et ajouter un défaut Critique : la note reste 91, la ligne « trouvés
-   après le premier contrôle : 1 » apparaît, et le bloc « Remise en conformité » montre
-   l'état actuel.
-5. Corriger et valider le Majeur : la note reste 91 ; les « résolus » passent à 1.
+2. Avant « Terminer la vérification » : profil « provisoire » : Critique 0 · Majeur 1 défaut,
+   10 erreurs · Modéré 0 · Mineur 1 défaut, 1 erreur ; 11 éléments concernés.
+3. Terminer la vérification : le profil devient définitif, mêmes chiffres.
+4. Reprendre la vérification et ajouter un défaut Critique : le profil ne change pas, la ligne
+   « trouvés après le premier contrôle : 1 » apparaît, et « Remise en conformité » montre l'état
+   actuel.
+5. Corriger et valider le Majeur : le profil ne change pas ; « résolus » passe à 1.
 
 ---
 
@@ -108,12 +121,14 @@ ajouter des tests sur le contenu du rapport (note, erreurs, éléments, « provi
 **But :** que les mêmes mots soient utilisés partout.
 
 **Vocabulaire retenu :** **défaut** (une fiche), **erreurs comptées**, **éléments concernés**.
-Ne plus utiliser « fiche », « défauts techniques comptabilisés », « fiche(s) », « erreur(s) ».
+Ne plus utiliser « fiche », « défauts techniques comptabilisés », « fiche(s) », « erreur(s) »,
+ni les mots « note » et « pénalité » (plus affichés).
 
 **À faire :**
 1. Gérer le pluriel dans `src/langue/traduire.ts` (par exemple une forme au singulier, une au
    pluriel) pour supprimer tous les « (s) » : liste des tableaux, tuiles de l'écran d'un tableau,
-   écran Défauts, cartes de défaut, bilan, statistiques, rapport, exports.
+   écran Défauts, cartes de défaut, bilan (y compris le profil de l'étape 4.2), statistiques,
+   rapport, exports.
 2. Roumain : le pluriel a trois formes (1 ; de 2 à 19 ; à partir de 20 avec « de »). Le prévoir
    dès le départ.
 3. Corriger la phrase d'avancement : « 0 sur 4 contrôles faits » au lieu de « 0 contrôles sur
@@ -132,7 +147,8 @@ statistiques avec 0, 1 et 2 défauts, en FR puis en RO.
 
 ## Étape 4.4 : aide à la gravité
 
-**But :** que deux vérificateurs choisissent la même gravité pour le même défaut.
+**But :** que deux vérificateurs choisissent la même gravité pour le même défaut. La gravité est
+maintenant la donnée centrale de l'app : cette étape est prioritaire sur le reste de l'annexe.
 
 **À faire :**
 1. Sous les quatre boutons de gravité, un lien « Aide » qui ouvre une ligne d'exemple par niveau

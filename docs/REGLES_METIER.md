@@ -452,7 +452,7 @@ pas, le choix retenu est le plus prudent : aucune formule, aucun poids, aucun se
 
 | Point | Décision |
 |---|---|
-| P1 | (a) Porter la notation sur 100 à l'identique, avec ses tests. **Mis à jour le 29 novembre 2026 (D3, partie 12.5) :** la note du tableau au premier contrôle est affichée ; la note d'un salarié reste non affichée et servira à la partie responsable. |
+| P1 | (a) Porter la notation sur 100 à l'identique, avec ses tests. **Mis à jour le 29 novembre 2026 (D2–D3, partie 12.5) :** aucune note n'est affichée, ni pour le tableau ni pour un salarié ; on affiche un profil de gravité. La note reste calculée et testée pour la partie responsable. |
 | P2 | Aucun entretien automatique ni alerte construit maintenant. Seul le comptage est gardé. Seuils inchangés et non réactivés. |
 | P3 | Validation simple de sa propre correction, avec la mention « contrôle indépendant non établi ». Pas de contre-vérification. |
 | P4 | Règle ancienne gardée : sans affectation, les erreurs sont comptées au réalisateur et l'attribution reste « en attente ». La confirmation (et donc la note individuelle) attend la partie responsable. |
@@ -460,7 +460,7 @@ pas, le choix retenu est le plus prudent : aucune formule, aucun poids, aucun se
 | P6 | Un champ « code salarié » obligatoire (ex. TB-03), nom facultatif, jamais exporté par défaut. |
 | P7 | (b) Porter seulement ce que le parcours atelier utilise ; le reste de `lib/inspection/` reste dans `ancien/`. |
 | P8 | Une personne par appareil, avec les droits de l'assistant. Actions du responsable non construites. |
-| P9 | Statistiques personnelles = mes vérifications (tableaux contrôlés, défauts trouvés par catégorie, type et gravité, erreurs et éléments). Aucune note de salarié affichée. La note **du tableau** est affichée dans le bilan et le rapport (D3, partie 12.5). |
+| P9 | Statistiques personnelles = mes vérifications (tableaux contrôlés, défauts trouvés par catégorie, type et gravité, erreurs et éléments). Aucune note de salarié affichée. |
 | P10 | Photos JPEG, côté maximal 2 400 px, plafond 500 Kio. |
 | P11 | Tous les messages passent par le dictionnaire FR/RO. |
 | P12 | `ro.json` repris tel quel à l'étape 1 ; nettoyage plus tard. |
@@ -518,34 +518,39 @@ Choix validés par le technicien le 29 novembre 2026 :
 | Partage | « Ajouter les tableaux absents » ; un tableau déjà présent n'est jamais modifié. « Remplacer » reste possible pour restaurer. |
 | Rappel | Bandeau si aucune sauvegarde, si une vérification a été terminée depuis la dernière, ou si elle date de plus de 7 jours. |
 
-### 12.5 Note « au premier contrôle » (décisions du 29 novembre 2026)
+### 12.5 Profil de gravité « au premier contrôle » (décisions du 29 novembre 2026)
 
 Plan complet : [PLAN_NOTATION_ET_ERGONOMIE.md](PLAN_NOTATION_ET_ERGONOMIE.md).
 
 | N° | Décision |
 |---|---|
-| D1 | Seuls les défauts du **premier contrôle** comptent dans la note. Premier contrôle = jusqu'au premier bilan « Terminer la vérification » (le plus ancien). Chaque défaut est pris dans son état à cet instant (gravité, comptage). |
-| D2 | Le nombre d'erreurs comptées et d'éléments concernés est affiché à côté de la note. |
-| D3 | La note affichée est la **note du tableau**, pas une note de salarié. La note d'un salarié reste calculée mais non affichée (partie responsable). Remplace « note non affichée » de P1. |
-| D4 | Le comptage n'entre pas dans la note. |
-| D5 | Aucun poids, aucune formule, aucun seuil ne change : Mineur 1, Modéré 3, Majeur 8, Critique 20 ; note = max(0, 100 − somme). |
+| D1 | Seuls les défauts du **premier contrôle** comptent dans ce qui est affiché « à l'arrivée ». Premier contrôle = jusqu'au premier bilan « Terminer la vérification » (le plus ancien). Chaque défaut est pris dans son état à cet instant (gravité, comptage). |
+| D2 | **Aucune note sur 100 n'est affichée** (ni pour le tableau, ni pour un salarié). À la place, un **profil de gravité** : pour chaque gravité, le nombre de défauts et le nombre d'erreurs comptées, plus le total des éléments concernés. |
+| D3 | `calculerNote` et `noteSalarie` restent dans le code, testées mais non affichées (porte ouverte pour la partie responsable). |
+| D4 | Le comptage (erreurs, éléments) ne sert à calculer aucune note ; il s'affiche à côté de chaque gravité. |
+| D5 | Aucun poids, aucune formule, aucun seuil ne change dans `notation.ts`. |
 
 Mise en œuvre (étapes 4.1 et 4.2) :
 
-- `src/notation/premier-controle.ts` recalcule l'instantané depuis les journaux, sans nouvelle
-  donnée enregistrée. Avant tout bilan, la note est **provisoire** (défauts actuels) ; ensuite
-  elle est **figée**. Les défauts constatés après le premier bilan sont affichés (« trouvés
-  après le premier contrôle ») mais ne changent pas la note.
+- `src/notation/premier-controle.ts` recalcule le profil depuis les journaux, sans nouvelle
+  donnée enregistrée et sans calculer de note. Une gravité absente ou inconnue compte
+  « Majeur » (même règle que `calculerNote`). Avant tout bilan, le profil est **provisoire**
+  (défauts actuels) ; ensuite il est **figé**. Les défauts constatés après le premier bilan
+  sont affichés à part (« trouvés après le premier contrôle »), hors profil.
 - Le bilan, le rapport imprimable et la feuille Synthèse d'Excel montrent deux blocs :
-  **Qualité à l'arrivée** (note, défauts, erreurs comptées, éléments concernés, pénalité) et
-  **Remise en conformité** (état actuel : résolus, ouverts, bloquants ouverts, délai moyen).
-  Les colonnes du CSV ne changent pas.
+  **À l'arrivée (premier contrôle)** — tableau Critique, Majeur, Modéré, Mineur (toujours les
+  quatre lignes, même à zéro) avec défauts et erreurs comptées, une ligne Total, puis les
+  éléments concernés et les défauts bloquants ; et **Remise en conformité** — état actuel :
+  résolus, ouverts, bloquants ouverts, délai moyen. Les colonnes du CSV et l'écran des
+  statistiques ne changent pas.
 - **Délai moyen de correction** (définition validée le 29 novembre 2026) : du constat d'un
   défaut jusqu'à la validation acceptée de sa correction actuelle (après un refus, la
   validation acceptée finale) ; moyenne sur les défauts résolus seulement ; en heures
   arrondies sous un jour, sinon en jours avec une décimale.
 - Dans les réserves, un point « Non conforme » dont tous les défauts sont résolus porte la
   mention « défaut corrigé et validé ». Il reste une réserve (règle inchangée).
+- À décider plus tard, non construit : « pas livrable » si un défaut Critique ou bloquant est
+  ouvert ; indicateur unique comparable entre tableaux.
 
 ---
 

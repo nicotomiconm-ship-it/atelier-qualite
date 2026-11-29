@@ -1,11 +1,13 @@
 // Fichier Excel (.xlsx) : une archive zip de fichiers XML, fabriquée avec fflate.
 import { strToU8, zipSync } from 'fflate';
 import {
-  libelleNote,
+  COLONNES_PROFIL,
+  lignesArrivee,
   lignesConformite,
-  lignesQualite,
+  lignesProfil,
+  MENTION_PROVISOIRE,
+  TITRE_ARRIVEE,
   TITRE_CONFORMITE,
-  TITRE_QUALITE,
   type Ligne,
 } from '../bilan/lignes-qualite';
 import type { RapportTableau } from './contenu';
@@ -166,9 +168,10 @@ function feuilleSynthese(r: RapportTableau, t: Traduire, date: FormaterDate): Fe
     [t('Vérificateur'), r.verificateur],
     [t('Statut'), t(r.libelleStatut)],
     [t('Vérification visuelle'), r.visuel ? t(r.visuel) : ''],
-    [t(TITRE_QUALITE), ''],
-    [t(libelleNote(premier)), premier.note],
-    ...traduireLignes(lignesQualite(premier), t),
+    [t(TITRE_ARRIVEE), premier.etat === 'provisoire' ? t(MENTION_PROVISOIRE) : ''],
+    COLONNES_PROFIL.map(colonne => t(colonne)),
+    ...lignesProfil(premier).map(([gravite, defauts, erreurs]) => [t(gravite), defauts, erreurs]),
+    ...traduireLignes(lignesArrivee(premier), t),
     [t(TITRE_CONFORMITE), ''],
     ...traduireLignes(lignesConformite(r.qualite.conformite, t), t),
     [t('Réserves'), b.reservations],
@@ -176,7 +179,7 @@ function feuilleSynthese(r: RapportTableau, t: Traduire, date: FormaterDate): Fe
     [t('Date de fin'), r.bilanTermine ? date(b.endedAt) : ''],
     [t('Rapport généré le'), date(r.genereLe)],
   ];
-  return { nom: t('Synthèse'), largeurs: [34, 60], lignes, entete: false };
+  return { nom: t('Synthèse'), largeurs: [34, 60, 18], lignes, entete: false };
 }
 
 function feuilleControles(r: RapportTableau, t: Traduire, date: FormaterDate): Feuille {
