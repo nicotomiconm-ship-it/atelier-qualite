@@ -9,6 +9,7 @@ import { ChoixPhoto } from '../photos/ChoixPhoto';
 import { VignettePhoto } from '../photos/VignettePhoto';
 import { useStockage } from '../stockage/StockageContexte';
 import { ErreurComptage, libelleEffort, niveauxEffort, type Effort } from './comptage';
+import type { CodeErreurComptage } from './comptage';
 import { messagesDefaut } from './FormulaireDefaut';
 import {
   correctionActive,
@@ -41,6 +42,11 @@ const libellePhotoEvenement: Record<TypeEvenementDefaut, string> = {
 
 const MENTION_COURTE =
   'Contrôle indépendant non établi. Aucune autorisation électrique finale.';
+
+const messagesComptage: Record<CodeErreurComptage, string> = {
+  'comptage-invalide': 'Les quantités doivent être des nombres entiers supérieurs à zéro.',
+  'justification-comptage': 'Justifiez la modification du comptage.',
+};
 
 type Action = 'correction' | 'comptage' | undefined;
 
@@ -92,9 +98,8 @@ export function CarteDefaut(props: {
       setAction(undefined);
     } catch (probleme) {
       if (probleme instanceof ErreurDefaut) setErreur(messagesDefaut[probleme.code]);
-      else if (probleme instanceof ErreurComptage) {
-        setErreur('Les quantités doivent être des nombres entiers supérieurs à zéro.');
-      } else setErreur(messagesDefaut.enregistrement);
+      else if (probleme instanceof ErreurComptage) setErreur(messagesComptage[probleme.code]);
+      else setErreur(messagesDefaut.enregistrement);
     } finally {
       verrou.current = false;
       setOccupe(false);
@@ -180,6 +185,14 @@ export function CarteDefaut(props: {
               {t('Valider conforme')}
             </button>
           )}
+          <button
+            type="button"
+            className="secondaire"
+            disabled={occupe}
+            onClick={() => ouvrir('comptage')}
+          >
+            {t('Rectifier le comptage')}
+          </button>
         </div>
       )}
       {!verrouille && !resolu && !correction && !action && (
@@ -252,11 +265,6 @@ export function CarteDefaut(props: {
 
       <details className="historique">
         <summary>{t('Historique')} · {evenements.length}</summary>
-        {!verrouille && !action && (
-          <button type="button" className="lien" onClick={() => ouvrir('comptage')}>
-            {t('Rectifier le comptage')}
-          </button>
-        )}
         <ol>
           {evenements.map(e => (
             <li key={e.id}>
