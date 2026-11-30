@@ -8,7 +8,7 @@ import type { PhotoPreparee } from '../photos/compression';
 import { ChoixPhoto } from '../photos/ChoixPhoto';
 import { useStockage } from '../stockage/StockageContexte';
 import { IconeCoche } from '../ecrans/icones';
-import { categories, typesDefaut } from './catalogue';
+import { categories, conseilGravite, exemplesGravite, typesDefaut } from './catalogue';
 import {
   ErreurDefaut,
   libelleZone,
@@ -34,6 +34,32 @@ export const messagesDefaut: Record<CodeErreurDefaut | 'enregistrement', string>
   'journal-plein': 'La limite du journal est atteinte. Aucune donnée n’a été effacée.',
   enregistrement: 'Enregistrement impossible. Votre saisie est conservée.',
 };
+
+/** Gravité conseillée pour le type choisi (texte seul) et exemples par niveau. */
+function ConseilGravite(props: { type: string }) {
+  const { t } = useLangue();
+  const conseil = conseilGravite(props.type);
+  return (
+    <div className="conseil-gravite">
+      {conseil && (
+        <p className="aide">
+          {t('Conseillée pour ce type :')} <strong>{t(conseil)}</strong>
+        </p>
+      )}
+      <details className="aide-gravite">
+        <summary>{t('Aide')}</summary>
+        <dl>
+          {niveauxGravite.map(niveau => (
+            <div key={niveau}>
+              <dt>{t(niveau)}</dt>
+              <dd>{t(exemplesGravite[niveau])}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+    </div>
+  );
+}
 
 export function FormulaireDefaut(props: {
   dossier: Dossier;
@@ -122,6 +148,7 @@ export function FormulaireDefaut(props: {
               </button>
             ))}
           </div>
+          <ConseilGravite type={type} />
         </fieldset>
 
         <label className="case">

@@ -744,6 +744,34 @@ progress::-moz-progress-bar {
   accent-color: var(--fougere);
 }
 
+.conseil-gravite {
+  margin-top: 8px;
+}
+
+.conseil-gravite .aide {
+  margin: 0;
+}
+
+.aide-gravite {
+  font-size: 14px;
+}
+
+.aide-gravite dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.aide-gravite dt {
+  font-weight: 700;
+}
+
+.aide-gravite dd {
+  margin: 0;
+  color: var(--gris);
+}
+
+.aide-gravite summary,
 .details-type summary,
 .lien {
   min-height: 40px;

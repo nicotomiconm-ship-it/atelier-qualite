@@ -5,6 +5,7 @@ Gratuit, sans compte, sans serveur de données : tout reste sur l'appareil ; par
 sauvegarde par fichier vérifié (SHA-256).
 
 - Règles métier : [docs/REGLES_METIER.md](docs/REGLES_METIER.md)
+- Gravité conseillée par type (ébauche) : [docs/GRAVITE_PAR_TYPE.md](docs/GRAVITE_PAR_TYPE.md)
 - Format de sauvegarde : [docs/FORMAT_SAUVEGARDE.md](docs/FORMAT_SAUVEGARDE.md)
 - Essayer sur PC et téléphone : [docs/ESSAYER.md](docs/ESSAYER.md)
 - Publier sur GitHub Pages : [docs/PUBLIER.md](docs/PUBLIER.md)

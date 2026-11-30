@@ -307,6 +307,12 @@
   "{n} tableaux déjà présents": "{n} tablouri deja existente|{n} de tablouri deja existente",
   "Fichier vérifié :": "Fișier verificat:",
   "À savoir": "De reținut",
+  "Aide": "Ajutor",
+  "Conseillée pour ce type :": "Recomandată pentru acest tip:",
+  "Risque pour les personnes ou le matériel à la mise sous tension.": "Risc pentru persoane sau pentru echipamente la punerea sub tensiune.",
+  "Le tableau ne fonctionne pas ou fonctionne mal.": "Tabloul nu funcționează sau funcționează defectuos.",
+  "Ça fonctionne, mais il faut reprendre le travail.": "Funcționează, dar lucrarea trebuie refăcută.",
+  "Repérage, étiquette, rangement, documentation.": "Marcare, etichetă, aranjare, documentație.",
   "Un défaut distingue les erreurs comptées des éléments concernés.": "Un defect distinge erorile numărate de elementele afectate.",
   "Valider conforme concerne la correction du défaut uniquement et n’autorise ni la mise sous tension ni la livraison.": "Validează conform privește doar corecția defectului și nu autorizează nici punerea sub tensiune, nici livrarea."
 }
