@@ -422,36 +422,122 @@ progress::-moz-progress-bar {
 
 /* ---- Écran d'un tableau ---- */
 
-.avancement p {
-  margin-bottom: 6px;
+/* Barre d'étapes compacte, fixée en haut quand on fait défiler. */
+.barre-etapes {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  gap: 6px;
+  margin: -8px -16px 0;
+  padding: 8px 16px 10px;
+  background: var(--creme);
+  border-bottom: 1px solid var(--trait);
+  box-shadow: 0 6px 8px -8px #36513a55;
+}
+
+.barre-etapes-texte {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.barre-etapes progress {
+  height: 6px;
 }
 
 .etapes {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .etape {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   width: 100%;
-  min-height: 64px;
-  padding: 10px 12px;
+  height: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
   border: 2px solid var(--trait);
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--blanc);
   color: var(--encre);
   font-weight: 700;
+  font-size: 13px;
+  line-height: 1.15;
   text-align: left;
 }
 
 .etape[aria-current='step'] {
   border-color: var(--fougere);
   background: var(--sauge);
+}
+
+.etape-libelle {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Écran étroit : pastille au-dessus du nom, pour garder les mots entiers. */
+@media (max-width: 360px) {
+  .etape {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px;
+    text-align: center;
+  }
+}
+
+/* Pastille d'état : vert fait, rouge à corriger, safran non vérifié, gris à faire. */
+.pastille {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #cfd3cc;
+  color: var(--blanc);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.pastille:not(:empty) {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+}
+
+.pastille[data-ton='conforming'] {
+  background: var(--fougere);
+}
+
+.pastille[data-ton='nonconforming'] {
+  background: var(--rouge);
+}
+
+.pastille[data-ton='unverified'] {
+  background: var(--safran);
+}
+
+.pastille[data-ton='not-applicable'] {
+  background: #9aa59d;
+}
+
+/* Texte lu par les lecteurs d'écran seulement. */
+.lecteur-seul {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .etape small,

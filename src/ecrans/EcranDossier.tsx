@@ -63,11 +63,16 @@ function referenceDossier(dossier: Dossier, t: (texte: string) => string): strin
   return dossier.projet + ' · ' + realisation;
 }
 
+/**
+ * Bouton d'étape compact : pastille de couleur (état), nom de l'étape.
+ * Le texte de l'état reste lu par les lecteurs d'écran et s'affiche au survol.
+ */
 function Tuile(props: {
   libelle: string;
   badge: string;
   ton: string;
   actif: boolean;
+  compte?: number;
   ouvrir: () => void;
 }) {
   return (
@@ -76,10 +81,14 @@ function Tuile(props: {
         type="button"
         className="etape"
         aria-current={props.actif ? 'step' : undefined}
+        title={props.badge}
         onClick={props.ouvrir}
       >
-        <span>{props.libelle}</span>
-        <small data-ton={props.ton}>{props.badge}</small>
+        <span className="pastille" data-ton={props.ton} aria-hidden="true">
+          {props.compte || ''}
+        </span>
+        <span className="etape-libelle">{props.libelle}</span>
+        <span className="lecteur-seul">{props.badge}</span>
       </button>
     </li>
   );
@@ -156,18 +165,55 @@ export function EcranDossier(props: { id: string; navigation: Navigation }) {
         retour={retour}
       />
       <main className="contenu">
-        <section className="carte avancement" aria-label={t('Avancement du tableau')}>
-          <p>
-            <strong>
-              {visuel && <>{t('Visuel renseigné')} · </>}
-              {progression}
-            </strong>
+        <nav className="barre-etapes" aria-label={t('Avancement du tableau')}>
+          <p className="barre-etapes-texte">
+            {visuel && <>{t('Visuel renseigné')} · </>}
+            {progression}
+            {avancement.nonVerifies > 0 && (
+              <> · {tp(avancement.nonVerifies, pluriels.pointsNonVerifies)}</>
+            )}
           </p>
-          {avancement.nonVerifies > 0 && (
-            <p className="aide">{tp(avancement.nonVerifies, pluriels.pointsNonVerifies)}</p>
-          )}
           <progress value={avancement.renseignes} max={avancement.total} aria-hidden="true" />
-        </section>
+          <ol className="etapes" aria-label={t('Étapes de vérification')}>
+            <Tuile
+              libelle={t('Visuel')}
+              badge={visuel ? t('Renseigné') : t('Facultatif')}
+              ton={visuel ? 'conforming' : 'todo'}
+              actif={vue.type === 'visuel'}
+              ouvrir={() => ouvrir({ type: 'visuel' })}
+            />
+            {etapesAtelier.map(etape => {
+              const badge = badgeDeLEtape(etape, dossier.resultats);
+              return (
+                <Tuile
+                  key={etape.id}
+                  libelle={t(etape.titreCourt)}
+                  badge={t(badge.libelle)}
+                  ton={badge.ton}
+                  actif={etape === etapeActive}
+                  ouvrir={() => ouvrir({ type: 'point', id: pointDeLEtape(etape, dossier) })}
+                />
+              );
+            })}
+            <Tuile
+              libelle={t('Défauts')}
+              badge={totaux.open
+                ? tp(totaux.open, pluriels.defautsOuverts)
+                : tp(totaux.sheets, pluriels.defauts)}
+              ton={totaux.open ? 'nonconforming' : 'todo'}
+              compte={totaux.open}
+              actif={vue.type === 'defauts' || vue.type === 'nouveau-defaut'}
+              ouvrir={() => ouvrir({ type: 'defauts' })}
+            />
+            <Tuile
+              libelle={t('Bilan')}
+              badge={t(badgeBilan.texte)}
+              ton={badgeBilan.ton}
+              actif={vue.type === 'bilan'}
+              ouvrir={() => ouvrir({ type: 'bilan' })}
+            />
+          </ol>
+        </nav>
 
         {verrouille && (
           <p className="message" role="status">
@@ -175,45 +221,6 @@ export function EcranDossier(props: { id: string; navigation: Navigation }) {
               + 'Reprenez-la depuis le bilan pour la modifier.')}
           </p>
         )}
-
-        <ol className="etapes" aria-label={t('Étapes de vérification')}>
-          <Tuile
-            libelle={t('Visuel')}
-            badge={visuel ? t('Renseigné') : t('Facultatif')}
-            ton={visuel ? 'conforming' : 'todo'}
-            actif={vue.type === 'visuel'}
-            ouvrir={() => ouvrir({ type: 'visuel' })}
-          />
-          {etapesAtelier.map(etape => {
-            const badge = badgeDeLEtape(etape, dossier.resultats);
-            return (
-              <Tuile
-                key={etape.id}
-                libelle={t(etape.titreCourt)}
-                badge={t(badge.libelle)}
-                ton={badge.ton}
-                actif={etape === etapeActive}
-                ouvrir={() => ouvrir({ type: 'point', id: pointDeLEtape(etape, dossier) })}
-              />
-            );
-          })}
-          <Tuile
-            libelle={t('Défauts')}
-            badge={totaux.open
-              ? tp(totaux.open, pluriels.defautsOuverts)
-              : tp(totaux.sheets, pluriels.defauts)}
-            ton={totaux.open ? 'nonconforming' : 'todo'}
-            actif={vue.type === 'defauts' || vue.type === 'nouveau-defaut'}
-            ouvrir={() => ouvrir({ type: 'defauts' })}
-          />
-          <Tuile
-            libelle={t('Bilan')}
-            badge={t(badgeBilan.texte)}
-            ton={badgeBilan.ton}
-            actif={vue.type === 'bilan'}
-            ouvrir={() => ouvrir({ type: 'bilan' })}
-          />
-        </ol>
 
         {vue.type === 'visuel' && (
           <AppreciationVisuelle
