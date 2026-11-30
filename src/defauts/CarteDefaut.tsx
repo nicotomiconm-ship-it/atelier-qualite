@@ -4,6 +4,7 @@ import { enregistrerComptage, enregistrerCorrection } from '../dossiers/depot';
 import { enregistrerValidation } from '../dossiers/depot';
 import type { Dossier } from '../dossiers/modele';
 import { useLangue } from '../langue/LangueContexte';
+import { pluriels } from '../langue/pluriels';
 import type { PhotoPreparee } from '../photos/compression';
 import { ChoixPhoto } from '../photos/ChoixPhoto';
 import { VignettePhoto } from '../photos/VignettePhoto';
@@ -61,7 +62,7 @@ export function CarteDefaut(props: {
   verrouille: boolean;
   modifie: (dossier: Dossier) => void;
 }) {
-  const { t, langue } = useLangue();
+  const { t, tp, langue } = useLangue();
   const stockage = useStockage();
   const { dossier, dernier, verrouille } = props;
   const fiche = dernier.fiche;
@@ -150,10 +151,8 @@ export function CarteDefaut(props: {
         {t(fiche.defectType)}
       </p>
       <p className="aide">
-        {t('{erreurs} erreur(s) · {elements} élément(s) concerné(s)', {
-          erreurs: fiche.counting.countedErrors,
-          elements: fiche.counting.affectedQuantity,
-        })}
+        {tp(fiche.counting.countedErrors, pluriels.erreursComptees)}
+        {' · '}{tp(fiche.counting.affectedQuantity, pluriels.elementsConcernes)}
         {fiche.affectedZone && <> · {t(libelleZone[fiche.affectedZone])}</>}
         {' · '}
         {fiche.employeeId || t('Non attribué')}

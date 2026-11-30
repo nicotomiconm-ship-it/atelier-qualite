@@ -5,6 +5,7 @@ import { listerDossiers } from '../dossiers/depot';
 import type { Dossier } from '../dossiers/modele';
 import { EnTete } from '../ecrans/EnTete';
 import { useLangue } from '../langue/LangueContexte';
+import { pluriels } from '../langue/pluriels';
 import { construireRapport } from '../rapports/contenu';
 import { csvDefauts } from '../rapports/csv';
 import { creerClasseur, feuilleDefauts } from '../rapports/excel';
@@ -15,7 +16,7 @@ import { calculerStatistiques, type Repartition } from './statistiques';
 const ordreStatuts: StatutDossier[] = ['todo', 'progress', 'ready', 'done', 'reserve'];
 
 function Barres(props: { titre: string; lignes: Repartition[] }) {
-  const { t } = useLangue();
+  const { t, tp } = useLangue();
   const maximum = Math.max(1, ...props.lignes.map(l => l.fiches));
   return (
     <section className="carte">
@@ -28,10 +29,8 @@ function Barres(props: { titre: string; lignes: Repartition[] }) {
               <span style={{ width: (ligne.fiches / maximum) * 100 + '%' }} />
             </span>
             <span className="barre-valeur">
-              {t('{fiches} fiche(s) · {erreurs} erreur(s)', {
-                fiches: ligne.fiches,
-                erreurs: ligne.erreurs,
-              })}
+              {tp(ligne.fiches, pluriels.defauts)}
+              {' · '}{tp(ligne.erreurs, pluriels.erreursComptees)}
             </span>
           </li>
         ))}
@@ -85,17 +84,15 @@ export function EcranStatistiques(props: { navigation: Navigation }) {
         <section className="carte">
           <h2>{t('Défauts trouvés')}</h2>
           <dl className="faits">
-            <div><dt>{t('Fiches de non-conformité')}</dt><dd>{stats.totaux.sheets}</dd></div>
-            <div>
-              <dt>{t('Défauts techniques comptabilisés')}</dt>
-              <dd>{stats.totaux.technicalErrors}</dd>
-            </div>
+            <div><dt>{t('Défauts')}</dt><dd>{stats.totaux.sheets}</dd></div>
+            <div><dt>{t('Erreurs comptées')}</dt><dd>{stats.totaux.technicalErrors}</dd></div>
             <div><dt>{t('Éléments concernés')}</dt><dd>{stats.totaux.affected}</dd></div>
             <div><dt>{t('Défauts résolus')}</dt><dd>{stats.resolus}</dd></div>
             <div><dt>{t('Défauts ouverts')}</dt><dd>{stats.totaux.open}</dd></div>
           </dl>
           <p className="aide">
-            {t('Statistiques de vos propres vérifications. Aucune note de salarié n’est calculée.')}
+            {t('Statistiques de vos propres vérifications. Aucun classement de salarié '
+              + 'n’est calculé.')}
           </p>
         </section>
 

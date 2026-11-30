@@ -21,6 +21,7 @@ import { enregistrerResultat, enregistrerVisuel, lireDossier } from '../dossiers
 import { donneesBilan, nomDossier, type Dossier } from '../dossiers/modele';
 import { dernierVisuel, type ValeurVisuel } from '../dossiers/visuel';
 import { useLangue } from '../langue/LangueContexte';
+import { pluriels } from '../langue/pluriels';
 import { useStockage } from '../stockage/StockageContexte';
 import { AppreciationVisuelle } from './AppreciationVisuelle';
 import { CartePoint } from './CartePoint';
@@ -85,7 +86,7 @@ function Tuile(props: {
 }
 
 export function EcranDossier(props: { id: string; navigation: Navigation }) {
-  const { t } = useLangue();
+  const { t, tp, langue } = useLangue();
   const stockage = useStockage();
   const [dossier, setDossier] = useState<Dossier | null>();
   const [vue, setVue] = useState<Vue>();
@@ -135,7 +136,7 @@ export function EcranDossier(props: { id: string; navigation: Navigation }) {
   // Une vérification terminée se consulte ; on la reprend depuis le bilan pour la modifier.
   const verrouille = etat.termine;
   const avancement = compterControles(dossier.resultats);
-  const progression = texteProgression(avancement);
+  const progression = texteProgression(avancement, langue);
   const visuel = dernierVisuel(dossier.visuel);
   const fiches = fichesActuelles(dossier.defauts);
   const totaux = totauxDefauts(fiches.map(f => f.fiche));
@@ -159,15 +160,11 @@ export function EcranDossier(props: { id: string; navigation: Navigation }) {
           <p>
             <strong>
               {visuel && <>{t('Visuel renseigné')} · </>}
-              {t(progression.texte, { n: progression.n, total: avancement.total })}
+              {progression}
             </strong>
           </p>
           {avancement.nonVerifies > 0 && (
-            <p className="aide">
-              {avancement.nonVerifies === 1
-                ? t('1 point non vérifié')
-                : t('{n} points non vérifiés', { n: avancement.nonVerifies })}
-            </p>
+            <p className="aide">{tp(avancement.nonVerifies, pluriels.pointsNonVerifies)}</p>
           )}
           <progress value={avancement.renseignes} max={avancement.total} aria-hidden="true" />
         </section>
@@ -203,8 +200,8 @@ export function EcranDossier(props: { id: string; navigation: Navigation }) {
           <Tuile
             libelle={t('Défauts')}
             badge={totaux.open
-              ? t('{n} ouvert(s)', { n: totaux.open })
-              : t('{n} fiche(s)', { n: totaux.sheets })}
+              ? tp(totaux.open, pluriels.defautsOuverts)
+              : tp(totaux.sheets, pluriels.defauts)}
             ton={totaux.open ? 'nonconforming' : 'todo'}
             actif={vue.type === 'defauts' || vue.type === 'nouveau-defaut'}
             ouvrir={() => ouvrir({ type: 'defauts' })}

@@ -8,6 +8,7 @@ import { texteProgression } from '../controle/progression';
 import { listerDossiers } from '../dossiers/depot';
 import { donneesBilan, nomDossier, type Dossier } from '../dossiers/modele';
 import { useLangue } from '../langue/LangueContexte';
+import { pluriels } from '../langue/pluriels';
 import { messageRappel, motifRappel } from '../sauvegarde/rappel';
 import { SauvegardePanneau } from '../sauvegarde/SauvegardePanneau';
 import type { EtatPersistance } from '../stockage/persistance';
@@ -23,12 +24,12 @@ interface Etat {
 }
 
 function LigneDossier(props: { dossier: Dossier; ouvrir: () => void }) {
-  const { t } = useLangue();
+  const { t, tp, langue } = useLangue();
   const { dossier } = props;
   const avancement = compterControles(dossier.resultats);
   const statut = statutVerification(donneesBilan(dossier));
-  const erreurs = totauxDefauts(fichesActuelles(dossier.defauts).map(f => f.fiche)).technicalErrors;
-  const progression = texteProgression(avancement);
+  const fiches = fichesActuelles(dossier.defauts);
+  const erreurs = totauxDefauts(fiches.map(f => f.fiche)).technicalErrors;
   return (
     <li>
       <button type="button" className="ligne-dossier" onClick={props.ouvrir}>
@@ -38,10 +39,12 @@ function LigneDossier(props: { dossier: Dossier; ouvrir: () => void }) {
         </span>
         <span className="ligne-bas">
           <span>{dossier.projet}</span>
-          <span>{t(progression.texte, { n: progression.n, total: avancement.total })}</span>
+          <span>{texteProgression(avancement, langue)}</span>
         </span>
         <span className="ligne-bas">
-          <span>{t('{n} défaut(s) technique(s)', { n: erreurs })}</span>
+          <span>
+            {tp(fiches.length, pluriels.defauts)} · {tp(erreurs, pluriels.erreursComptees)}
+          </span>
         </span>
         <progress value={avancement.renseignes} max={avancement.total} aria-hidden="true" />
       </button>

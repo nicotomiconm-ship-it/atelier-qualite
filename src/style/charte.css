@@ -622,6 +622,44 @@ progress::-moz-progress-bar {
   overflow-wrap: anywhere;
 }
 
+/* ---- Avertissement replié derrière un « i » ---- */
+
+.info {
+  font-size: 14px;
+}
+
+.info summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  color: var(--fougere-fonce);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.info summary::-webkit-details-marker {
+  display: none;
+}
+
+.pastille-i {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--fougere);
+  border-radius: 50%;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.info .aide p {
+  margin: 0 0 6px;
+}
+
 /* ---- Défauts ---- */
 
 .section-defauts {

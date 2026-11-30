@@ -1,7 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { aUneTraduction, langueParDefaut, traduire } from './traduire';
+import { pluriels } from './pluriels';
+import {
+  aUneTraduction,
+  formeRoumaine,
+  langueParDefaut,
+  traduire,
+  traduirePluriel,
+} from './traduire';
 
 const DOSSIER_SOURCES = join(import.meta.dirname, '..');
 
@@ -49,26 +56,54 @@ describe('traduction', () => {
 
   it('traduit après un nombre et insère les valeurs', () => {
     expect(traduire('ro', '3 Tableaux')).toBe('3 Tablouri');
-    const texte = 'Fichier vérifié : {dossiers} tableau(x), {photos} photo(s).';
-    expect(traduire('fr', texte, { dossiers: 2, photos: 5 })).toBe(
-      'Fichier vérifié : 2 tableau(x), 5 photo(s).',
-    );
-    expect(traduire('ro', texte, { dossiers: 2, photos: 5 })).toBe(
-      'Fișier verificat: 2 tablou(ri), 5 fotografie(i).',
-    );
+    expect(traduire('fr', 'Rapport du {jour}', { jour: '29/11' })).toBe('Rapport du 29/11');
   });
 
   it('traduit les modèles avec nombres que la recherche automatique ne voit pas', () => {
-    const modeles = [
-      '1 contrôle sur {total} renseigné',
-      '{n} contrôles sur {total} renseignés',
-      '1 point non vérifié',
-      '{n} points non vérifiés',
-      '1 conforme · 1 non applicable',
-    ];
-    expect(modeles.filter(modele => !aUneTraduction(modele))).toEqual([]);
-    expect(traduire('ro', '{n} contrôles sur {total} renseignés', { n: 3, total: 4 })).toBe(
-      '3 din 4 verificări completate',
+    expect(aUneTraduction('1 conforme · 1 non applicable')).toBe(true);
+  });
+
+  it('a un singulier et deux pluriels roumains pour chaque texte accordé', () => {
+    const incomplets = Object.values(pluriels).filter(modele =>
+      !aUneTraduction(modele.un)
+      || traduirePluriel('ro', 2, modele) === traduirePluriel('ro', 20, modele)
+      || modele.un.includes('(') || modele.plusieurs.includes('('));
+    expect(incomplets).toEqual([]);
+  });
+});
+
+describe('pluriels', () => {
+  it('français : singulier pour 0 et 1, pluriel à partir de 2', () => {
+    expect(traduirePluriel('fr', 0, pluriels.defauts)).toBe('0 défaut');
+    expect(traduirePluriel('fr', 1, pluriels.defauts)).toBe('1 défaut');
+    expect(traduirePluriel('fr', 2, pluriels.defauts)).toBe('2 défauts');
+    expect(traduirePluriel('fr', 12, pluriels.erreursComptees)).toBe('12 erreurs comptées');
+  });
+
+  it('roumain : 1 ; 0 et de 2 à 19 ; à partir de 20 avec « de »', () => {
+    const ro = (n: number) => traduirePluriel('ro', n, pluriels.defauts);
+    expect(ro(1)).toBe('1 defect');
+    expect(ro(0)).toBe('0 defecte');
+    expect(ro(2)).toBe('2 defecte');
+    expect(ro(19)).toBe('19 defecte');
+    expect(ro(20)).toBe('20 de defecte');
+    expect(ro(100)).toBe('100 de defecte');
+    expect(ro(101)).toBe('101 defecte');
+    expect(ro(119)).toBe('119 defecte');
+    expect(ro(120)).toBe('120 de defecte');
+  });
+
+  it('roumain : forme choisie selon le nombre', () => {
+    expect([1, 0, 5, 19, 20, 21, 102, 1000].map(formeRoumaine)).toEqual([
+      'un', 'quelques', 'quelques', 'quelques', 'avec-de', 'avec-de', 'quelques', 'avec-de',
+    ]);
+  });
+
+  it('insère les autres valeurs', () => {
+    const texte = traduirePluriel('fr', 4, pluriels.controlesFaits, { faits: 0 });
+    expect(texte).toBe('0 sur 4 contrôles faits');
+    expect(traduirePluriel('ro', 4, pluriels.controlesFaits, { faits: 0 })).toBe(
+      '0 din 4 verificări efectuate',
     );
   });
 

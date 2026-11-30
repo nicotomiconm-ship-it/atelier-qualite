@@ -40,6 +40,47 @@ export function traduire(langue: Langue, texte: string, valeurs?: Valeurs): stri
   return inserer(phrase, valeurs);
 }
 
+/**
+ * Un texte avec un nombre {n}, au singulier et au pluriel (en français).
+ * En roumain, la traduction du pluriel donne deux formes séparées par « | » :
+ * « 3 defecte|20 de defecte » (de 2 à 19, puis à partir de 20 avec « de »).
+ */
+export interface Pluriel {
+  un: string;
+  plusieurs: string;
+}
+
+export type FormeRoumaine = 'un' | 'quelques' | 'avec-de';
+
+/** Forme du pluriel roumain : 1 ; 0 et de 2 à 19 (aussi 102 à 119…) ; le reste avec « de ». */
+export function formeRoumaine(n: number): FormeRoumaine {
+  if (n === 1) return 'un';
+  const reste = n % 100;
+  if (n === 0 || (reste >= 1 && reste <= 19)) return 'quelques';
+  return 'avec-de';
+}
+
+function texteRoumain(n: number, modele: Pluriel): string {
+  if (n === 1) return dictionnaire[modele.un] ?? modele.un;
+  const formes = dictionnaire[modele.plusieurs]?.split('|');
+  if (!formes?.[0]) return modele.plusieurs;
+  const forme = formeRoumaine(n) === 'avec-de' ? formes[1] : formes[0];
+  return forme ?? formes[0];
+}
+
+/** Texte avec nombre accordé : « 1 défaut », « 0 défaut », « 3 défauts ». */
+export function traduirePluriel(
+  langue: Langue,
+  n: number,
+  modele: Pluriel,
+  valeurs?: Valeurs,
+): string {
+  const texte = langue === 'fr'
+    ? (n <= 1 ? modele.un : modele.plusieurs)
+    : texteRoumain(n, modele);
+  return inserer(texte, { n, ...valeurs });
+}
+
 export function aUneTraduction(texte: string): boolean {
   return dictionnaire[texte.trim()] !== undefined;
 }

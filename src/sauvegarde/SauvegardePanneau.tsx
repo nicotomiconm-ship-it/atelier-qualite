@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useLangue } from '../langue/LangueContexte';
+import { pluriels } from '../langue/pluriels';
 import type { EtatPersistance } from '../stockage/persistance';
 import { useStockage } from '../stockage/StockageContexte';
 import type { ContenuComplet } from '../stockage/types';
@@ -49,7 +50,7 @@ export function SauvegardePanneau(props: {
   persistance: EtatPersistance;
   onModification: () => void;
 }) {
-  const { t, langue } = useLangue();
+  const { t, tp, langue } = useLangue();
   const stockage = useStockage();
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState<Message>();
@@ -219,16 +220,12 @@ export function SauvegardePanneau(props: {
             </p>
           )}
           <p>
-            {t('Fichier vérifié : {dossiers} tableau(x), {photos} photo(s).', {
-              dossiers: enAttente.dossiers,
-              photos: enAttente.photos,
-            })}
+            {t('Fichier vérifié :')} {tp(enAttente.dossiers, pluriels.tableaux)},{' '}
+            {tp(enAttente.photos, pluriels.photos)}.
           </p>
           <p id="question-import">
-            {t('{nouveaux} tableau(x) absent(s) de cet appareil, {presents} déjà présent(s).', {
-              nouveaux: enAttente.nouveaux,
-              presents: enAttente.dejaPresents,
-            })}
+            {tp(enAttente.nouveaux, pluriels.tableauxAbsents)},{' '}
+            {tp(enAttente.dejaPresents, pluriels.tableauxPresents)}.
           </p>
           <div className="actions">
             <button

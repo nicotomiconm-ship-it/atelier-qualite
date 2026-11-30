@@ -1,6 +1,8 @@
 // Avancement, badges d'étape et statut d'un tableau.
 // Repris de prototypes/application-sync/control-progress.ts et de
 // dossierFacts dans cloud-prototype/server.ts.
+import { pluriels } from '../langue/pluriels';
+import { traduirePluriel, type Langue } from '../langue/traduire';
 import { pointsAtelier, type EtapeAtelier } from './programme';
 import { dernierResultat, type EtatResultat, type EvenementResultat } from './resultats';
 
@@ -24,13 +26,11 @@ export function compterControles(journal: readonly EvenementResultat[]): Avancem
   return { total, renseignes: total - aFaire, aFaire, nonVerifies };
 }
 
-/** Texte français de la progression ; la traduction se fait à l'affichage. */
-export function texteProgression(avancement: Avancement): { texte: string; n: number } {
-  const n = avancement.renseignes;
-  const texte = n === 1
-    ? '1 contrôle sur {total} renseigné'
-    : '{n} contrôles sur {total} renseignés';
-  return { texte, n };
+/** Texte de la progression, accordé sur le total : « 0 sur 4 contrôles faits ». */
+export function texteProgression(avancement: Avancement, langue: Langue): string {
+  return traduirePluriel(langue, avancement.total, pluriels.controlesFaits, {
+    faits: avancement.renseignes,
+  });
 }
 
 export type TonBadge = 'nonconforming' | 'todo' | 'unverified' | 'not-applicable' | 'conforming';

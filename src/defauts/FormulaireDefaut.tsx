@@ -10,7 +10,6 @@ import { useStockage } from '../stockage/StockageContexte';
 import { IconeCoche } from '../ecrans/icones';
 import { categories, typesDefaut } from './catalogue';
 import {
-  attributionProposee,
   ErreurDefaut,
   libelleZone,
   typeParDefaut,
@@ -59,7 +58,6 @@ export function FormulaireDefaut(props: {
   const [occupe, setOccupe] = useState(false);
   const verrou = useRef(false);
   const separe = dossier.realisation === 'separe';
-  const attribution = attributionProposee(dossier, zone);
 
   async function enregistrer(evenement: FormEvent) {
     evenement.preventDefault();
@@ -152,11 +150,8 @@ export function FormulaireDefaut(props: {
             </select>
           </label>
         ) : null}
-        <p className="aide">
-          {t('Salarié proposé')} : {attribution.employeeId || t('Non attribué')}
-          {' · '}
-          {t('attribution à confirmer plus tard')}
-        </p>
+        {/* La ligne « Salarié proposé » reviendra avec la partie responsable ;
+            l'attribution proposée est toujours enregistrée. */}
 
         <details className="details-type">
           <summary>{t('Préciser la catégorie et le type')}</summary>

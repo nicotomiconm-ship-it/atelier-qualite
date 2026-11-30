@@ -135,12 +135,11 @@ describe('avancement', () => {
     });
   });
 
-  it('accorde le texte au singulier et au pluriel', () => {
+  it('dit « 0 sur 4 contrôles faits », en français et en roumain', () => {
     const un = ajouter([], 'atelier-tightening', { resultat: 'conforming' });
-    expect(texteProgression(compterControles(un)).texte).toBe('1 contrôle sur {total} renseigné');
-    expect(texteProgression(compterControles([])).texte).toBe(
-      '{n} contrôles sur {total} renseignés',
-    );
+    expect(texteProgression(compterControles([]), 'fr')).toBe('0 sur 4 contrôles faits');
+    expect(texteProgression(compterControles(un), 'fr')).toBe('1 sur 4 contrôles faits');
+    expect(texteProgression(compterControles(un), 'ro')).toBe('1 din 4 verificări efectuate');
   });
 });
 

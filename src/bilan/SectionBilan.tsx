@@ -13,6 +13,7 @@ import {
   type DetailReserve,
   type ResumeBilan,
 } from './bilan';
+import { Info } from '../ecrans/Info';
 import { BlocsQualiteVue } from './BlocsQualite';
 import { defautsDuPointResolus } from './conformite';
 import { blocsQualite } from './lignes-qualite';
@@ -167,7 +168,7 @@ export function SectionBilan(props: {
         {r.observation && (
           <p><strong>{t('Observation finale')}</strong><br />{r.observation}</p>
         )}
-        <p className="aide">{t(PORTEE_BILAN)}</p>
+        <Info><p>{t(PORTEE_BILAN)}</p></Info>
         {reprise ? (
           <form className="formulaire-resultat" onSubmit={reprendre} noValidate>
             <label className="champ">
@@ -221,7 +222,7 @@ export function SectionBilan(props: {
           </button>
         </fieldset>
       </form>
-      <p className="aide">{t(PORTEE_BILAN)}</p>
+      <Info><p>{t(PORTEE_BILAN)}</p></Info>
       {erreur && <p className="message erreur" role="alert">{t(messages[erreur])}</p>}
     </section>
   );

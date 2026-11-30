@@ -12,6 +12,7 @@ import {
   type SaisieResultat,
 } from '../controle/resultats';
 import { useLangue } from '../langue/LangueContexte';
+import { pluriels } from '../langue/pluriels';
 import { IconeCoche, IconePlus } from './icones';
 
 const messagesErreur: Record<CodeErreurResultat | 'enregistrement', string> = {
@@ -66,7 +67,7 @@ export function CartePoint(props: {
   /** « Non conforme » ouvre la fiche de défaut, comme l'ancienne version. */
   signalerDefaut: () => void;
 }) {
-  const { t, langue } = useLangue();
+  const { t, tp, langue } = useLangue();
   const { point, verrouille } = props;
   const actuel = dernierResultat(props.journal, point.id);
   const historique = props.journal.filter(e => e.point === point.id);
@@ -155,9 +156,7 @@ export function CartePoint(props: {
           {actuel.justification && <p>{actuel.justification}</p>}
           {actuel.commentaire && <p>{actuel.commentaire}</p>}
           {actuel.resultat === 'nonconforming' && (
-            <p className="aide">
-              {t('{n} défaut(s) lié(s) à ce contrôle', { n: props.defautsLies })}
-            </p>
+            <p className="aide">{tp(props.defautsLies, pluriels.defautsLies)}</p>
           )}
         </div>
       )}

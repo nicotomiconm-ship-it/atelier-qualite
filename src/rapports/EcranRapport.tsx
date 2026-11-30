@@ -15,6 +15,7 @@ import { lireDossier } from '../dossiers/depot';
 import type { Dossier } from '../dossiers/modele';
 import { IconeRetour } from '../ecrans/icones';
 import { useLangue } from '../langue/LangueContexte';
+import { pluriels } from '../langue/pluriels';
 import { telecharger } from '../sauvegarde/fichiers';
 import { useStockage } from '../stockage/StockageContexte';
 import { construireRapport, nomFichierRapport, type RapportTableau } from './contenu';
@@ -60,7 +61,7 @@ function usePhotos(rapport?: RapportTableau): { adresses: Map<string, string>; p
 }
 
 export function EcranRapport(props: { id: string; navigation: Navigation }) {
-  const { t, langue } = useLangue();
+  const { t, tp, langue } = useLangue();
   const stockage = useStockage();
   const [dossier, setDossier] = useState<Dossier | null>();
   const locale = langue === 'ro' ? 'ro-RO' : 'fr-FR';
@@ -214,10 +215,8 @@ export function EcranRapport(props: { id: string; navigation: Navigation }) {
                 {d.point && <> · {t(d.point)}</>} · <strong>{t(d.suivi)}</strong>
               </p>
               <p>
-                {t('{erreurs} erreur(s) · {elements} élément(s) concerné(s)', {
-                  erreurs: d.erreurs,
-                  elements: d.elements,
-                })}
+                {tp(d.erreurs, pluriels.erreursComptees)}
+                {' · '}{tp(d.elements, pluriels.elementsConcernes)}
                 {d.zone && <> · {t(d.zone)}</>}
                 {d.salarie && <> · {d.salarie}</>} · {date(d.constateLe)}
               </p>
